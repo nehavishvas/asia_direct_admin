@@ -4,7 +4,7 @@ import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive';
 import axios from 'axios';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { toast } from "react-toastify";
 import { useContext } from 'react';
 import { MyContext1 } from '../../Context/MyContext';
@@ -12,6 +12,7 @@ import logoMob from "../../Assests/logo.png";
 import SideBar from '../Sidebar/SideBar';
 const Header = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [anchorEl, setAnchorEl] = useState(null);
   const [notifications, setNotifications] = useState([]);
   const [count, setCount] = useState(0);
@@ -93,11 +94,16 @@ const Header = () => {
   // pp
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  useEffect(() => {
+    setSidebarOpen(false);
+  }, [location.pathname]);
+
   return (
     <header className='header' style={{ backgroundColor: "#f0f2f5" }}>
       <div className='headerSide'>
         <div className='d-flex h-100 py-2 justify-content-between justify-content-md-end align-items-center px-4'>
-          <div class="d-block d-md-none"><img src={logoMob} alt="Logo" height="50" />
+          <div className="d-block d-md-none"><img src={logoMob} alt="Logo" height="50" />
           </div>
           <div className='d-flex justify-content-end align-items-center gap-4'>
 
@@ -157,13 +163,35 @@ const Header = () => {
               }
               <MenuItem onClick={() => { handleLogout(); setAnchorEl(null); }}>Logout</MenuItem>
             </Menu>
-            <button class="d-none barBtn" onClick={() => setSidebarOpen(!sidebarOpen)}><i class="fa fa-bars" aria-hidden="true"></i></button>
+            <button
+              type="button"
+              className="d-none barBtn"
+              onClick={() => setSidebarOpen((prev) => !prev)}
+              aria-label="Toggle navigation"
+            >
+              <i className="fa fa-bars" aria-hidden="true"></i>
+            </button>
           </div>
         </div>
+        {sidebarOpen && (
+          <div
+            className="sidebarMobileOverlay"
+            onClick={() => setSidebarOpen(false)}
+          />
+        )}
         <div className={sidebarOpen ? "sidebarShow" : "sidebarHide"}>
-          <i class="fa fa-times closeSideMob " aria-hidden="true" onClick={() => setSidebarOpen(false)}></i>
-          <SideBar />
-
+          <button
+            type="button"
+            className="closeSideMob"
+            onClick={() => setSidebarOpen(false)}
+            aria-label="Close"
+          >
+            <i className="fa fa-times" aria-hidden="true"></i>
+          </button>
+          <SideBar
+            isMobileDrawer={true}
+            onCloseMobile={() => setSidebarOpen(false)}
+          />
         </div>
       </div>
     </header>

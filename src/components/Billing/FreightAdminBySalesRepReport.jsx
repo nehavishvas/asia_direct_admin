@@ -548,19 +548,6 @@ const FreightAdminBySalesRepReport = () => {
                                                             </td>
                                                         </tr>
                                                     )}
-                                                    {grandTotal && reportData && reportData.length > 0 && (
-                                                        <tr className="grand-total-row">
-                                                            <td colSpan="3" className="text-start fw-bold grand-total-border">
-                                                                Grand Total:
-                                                            </td>
-                                                            <td className="text-end fw-bold grand-total-border">
-                                                                {grandTotal.total_dimension_display || grandTotal.dimension_display || grandTotal.diamension_display || (grandTotal.total_dimension !== undefined && grandTotal.total_dimension !== null ? formatDims(grandTotal.total_dimension) : (grandTotal.dimension !== undefined && grandTotal.dimension !== null ? formatDims(grandTotal.dimension) : ""))}
-                                                            </td>
-                                                            <td className="text-end fw-bold grand-total-border">
-                                                                {grandTotal.total_weight_display || grandTotal.weight_display || (grandTotal.total_weight !== undefined && grandTotal.total_weight !== null ? formatWeight(grandTotal.total_weight) : (grandTotal.weight !== undefined && grandTotal.weight !== null ? formatWeight(grandTotal.weight) : ""))}
-                                                            </td>
-                                                        </tr>
-                                                    )}
                                                 </tbody>
                                             </table>
                                         ) : (
@@ -619,24 +606,6 @@ const FreightAdminBySalesRepReport = () => {
                                                                             </tr>
                                                                         ))
                                                                     ) : null}
-
-                                                                    {/* Sales Rep Subtotal Row */}
-                                                                    <tr className="sales-rep-subtotal-row">
-                                                                        <td colSpan="5" className="text-start">
-                                                                            Total for Sales Rep: {repName}
-                                                                        </td>
-                                                                        <td className="text-end">
-                                                                            {rep.total_dimension_display || rep.total_diamension_display || rep.dimension_display || (rep.total_dimension !== undefined && rep.total_dimension !== null && rep.total_dimension !== "" ? formatDims(rep.total_dimension) : (rep.total_diamension !== undefined && rep.total_diamension !== null && rep.total_diamension !== "" ? formatDims(rep.total_diamension) : (rep.total_cbm !== undefined && rep.total_cbm !== null && rep.total_cbm !== "" ? formatDims(rep.total_cbm) : "")))}
-                                                                        </td>
-                                                                        <td className="text-end">
-                                                                            {rep.total_weight_display || rep.weight_display || (rep.total_weight !== undefined && rep.total_weight !== null && rep.total_weight !== "" ? formatWeight(rep.total_weight) : (rep.weight !== undefined && rep.weight !== null && rep.weight !== "" ? formatWeight(rep.weight) : ""))}
-                                                                        </td>
-                                                                    </tr>
-
-                                                                    {/* Spacer Row between reps */}
-                                                                    <tr className="spacer-row">
-                                                                        <td colSpan="7"></td>
-                                                                    </tr>
                                                                 </React.Fragment>
                                                             );
                                                         })
@@ -644,19 +613,6 @@ const FreightAdminBySalesRepReport = () => {
                                                         <tr>
                                                             <td colSpan="7" className="text-center text-muted py-4">
                                                                 No data found for the selected criteria.
-                                                            </td>
-                                                        </tr>
-                                                    )}
-                                                    {grandTotal && reportData && reportData.length > 0 && (
-                                                        <tr className="grand-total-row">
-                                                            <td colSpan="5" className="text-start fw-bold grand-total-border">
-                                                                Grand Total:
-                                                            </td>
-                                                            <td className="text-end fw-bold grand-total-border">
-                                                                {grandTotal.total_dimension_display || grandTotal.dimension_display || grandTotal.diamension_display || (grandTotal.total_dimension !== undefined && grandTotal.total_dimension !== null ? formatDims(grandTotal.total_dimension) : (grandTotal.dimension !== undefined && grandTotal.dimension !== null ? formatDims(grandTotal.dimension) : ""))}
-                                                            </td>
-                                                            <td className="text-end fw-bold grand-total-border">
-                                                                {grandTotal.total_weight_display || grandTotal.weight_display || (grandTotal.total_weight !== undefined && grandTotal.total_weight !== null ? formatWeight(grandTotal.total_weight) : (grandTotal.weight !== undefined && grandTotal.weight !== null ? formatWeight(grandTotal.weight) : ""))}
                                                             </td>
                                                         </tr>
                                                     )}

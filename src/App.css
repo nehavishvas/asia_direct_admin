@@ -6165,6 +6165,16 @@ button.btn-primary:hover,
   height: 400px;
 }
 
+/* Sidebar mobile drawer defaults (desktop) */
+.sidebarMobileOverlay,
+.sidebarHide {
+  display: none !important;
+}
+
+.sidebarShow {
+  display: none !important;
+}
+
 /* mobile */
 @media (max-width: 767px) {
   .chartWrapper > div {
@@ -6178,11 +6188,11 @@ button.btn-primary:hover,
 
   .sideBarpageMain .sidebar {
     width: 0px !important;
-    display: none;
+    display: none !important;
   }
 
-  .top_section {
-    display: none;
+  .sideBarpageMain .top_section {
+    display: none !important;
   }
 
   .main_div {
@@ -6195,36 +6205,72 @@ button.btn-primary:hover,
     font-size: 23px;
   }
 
-  .headerSide .sidebar {
+  .sidebarMobileOverlay {
+    display: block !important;
     position: fixed;
-    transition: 0.3s ease;
-    top: 0px;
-    height: 100vh;
-    overflow-y: auto;
-    overflow-x: hidden !important;
-    z-index: 99;
-  }
-
-  .headerSide .sidebar.show {
+    top: 0;
     left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(15, 23, 42, 0.65);
+    backdrop-filter: blur(2px);
+    z-index: 99998;
   }
 
-  .headerSide .sidebar.hide {
-    left: -250px;
+  .sidebarHide {
+    display: none !important;
+  }
+
+  .sidebarShow {
+    display: block !important;
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100vh;
+    z-index: 99999;
   }
 
   .sidebarShow .sidebar {
-    display: block;
-    width: 250px !important;
+    position: fixed;
+    top: 0px;
+    left: 0px;
+    height: 100vh;
+    width: 270px !important;
+    max-width: 85vw;
+    background: var(--blue, #1b2245);
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.35);
+    overflow-y: auto;
+    overflow-x: hidden !important;
+    z-index: 99999;
+    display: block !important;
+  }
+
+  .sidebarShow .is-mobile-drawer .top_section {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+  }
+
+  .sidebarShow .is-mobile-drawer .link {
+    padding: 10px 14px;
+    margin: 4px 8px;
+  }
+
+  .sidebarShow .is-mobile-drawer .link_text,
+  .sidebarShow .is-mobile-drawer .link_text1 {
+    display: flex !important;
+    opacity: 1 !important;
+    width: auto !important;
+    visibility: visible !important;
+  }
+
+  .mobDrawerCloseBtn:hover {
+    background: rgba(255, 255, 255, 0.25) !important;
   }
 
   .sidebarShow .closeSideMob {
-    position: fixed;
-    top: 5px;
-    left: 230px;
-    color: var(--red);
-    z-index: 9999999999;
-    display: block;
+    display: none !important;
   }
 }
 

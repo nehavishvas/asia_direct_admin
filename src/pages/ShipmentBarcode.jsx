@@ -103,6 +103,7 @@ export default function ShipmentBarcode() {
   const [trackingData, setTrackingData] = useState(null);
   const [trackingLoading, setTrackingLoading] = useState(false);
   const [selectedPhoto, setSelectedPhoto] = useState(null);
+  const [selectedBoxHistory, setSelectedBoxHistory] = useState(null);
 
   // 4. Batch Container Reconciliation State (GET /api/warehouse/batches & GET /api/warehouse/batch/:batch_id/reconciliation)
   const [batchesList, setBatchesList] = useState([]);
@@ -760,7 +761,7 @@ export default function ShipmentBarcode() {
             .badge-box { background: #0f172a; color: #fff; font-weight: bold; font-size: 13px; padding: 3px 8px; border-radius: 4px; display: inline-block; }
             .company-hd { font-size: 14px; font-weight: 800; letter-spacing: 0.5px; color: #1e3a8a; margin-bottom: 2px; }
             .sub-hd { font-size: 10px; color: #64748b; margin-bottom: 8px; text-transform: uppercase; }
-            .barcode-svg-container { width: 100%; display: flex; justify-content: center; margin: 8px 0; }
+            .barcode-svg-container { width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 8px 0; }
             .barcode-svg-container svg { max-width: 100% !important; height: auto !important; }
             .info-table { width: 100%; font-size: 11px; margin-top: 8px; border-collapse: collapse; text-align: left; }
             .info-table td { padding: 3px 5px; border-bottom: 1px solid #e2e8f0; }
@@ -1055,6 +1056,72 @@ export default function ShipmentBarcode() {
         button.tms-action-track-btn svg,
         button.tms-action-track-btn span {
           color: #334155 !important;
+        }
+
+        /* Box Scan History Icon in Consignment Table */
+        div.wpWrapper table td button.box-history-action-btn,
+        div.wpWrapper button.box-history-action-btn,
+        table td button.box-history-action-btn,
+        button.box-history-action-btn,
+        .box-history-action-btn {
+          background-color: transparent !important;
+          background: transparent !important;
+          color: #1b2245 !important;
+          border: none !important;
+          box-shadow: none !important;
+          outline: none !important;
+          padding: 2px !important;
+          margin: 0 auto !important;
+          border-radius: 4px !important;
+          display: inline-flex !important;
+          align-items: center !important;
+          justify-content: center !important;
+          cursor: pointer !important;
+          transition: transform 0.18s ease, color 0.18s ease !important;
+          line-height: 1 !important;
+        }
+        div.wpWrapper table td button.box-history-action-btn:hover,
+        div.wpWrapper button.box-history-action-btn:hover,
+        table td button.box-history-action-btn:hover,
+        button.box-history-action-btn:hover,
+        .box-history-action-btn:hover {
+          background-color: transparent !important;
+          background: transparent !important;
+          border: none !important;
+          box-shadow: none !important;
+          transform: scale(1.18) !important;
+        }
+        div.wpWrapper table td button.box-history-action-btn svg,
+        div.wpWrapper button.box-history-action-btn svg,
+        table td button.box-history-action-btn svg,
+        button.box-history-action-btn svg,
+        .box-history-action-btn svg {
+          color: #1b2245 !important;
+          stroke: #1b2245 !important;
+          fill: none !important;
+          width: 18px !important;
+          height: 18px !important;
+          transition: color 0.18s ease, stroke 0.18s ease !important;
+        }
+        div.wpWrapper table td button.box-history-action-btn:hover svg,
+        div.wpWrapper button.box-history-action-btn:hover svg,
+        table td button.box-history-action-btn:hover svg,
+        button.box-history-action-btn:hover svg,
+        .box-history-action-btn:hover svg {
+          color: #2563eb !important;
+          stroke: #2563eb !important;
+        }
+
+        /* Modal Close Button */
+        div.wpWrapper button.modal-close-icon-btn,
+        button.modal-close-icon-btn,
+        .modal-close-icon-btn {
+          background: transparent !important;
+          background-color: transparent !important;
+          border: none !important;
+          box-shadow: none !important;
+          outline: none !important;
+          padding: 0 !important;
         }
 
         /* Brand Action & Primary Buttons (.btn_batch, .blueBtn) */
@@ -1721,7 +1788,7 @@ export default function ShipmentBarcode() {
                       <small className="text-muted d-block text-truncate">
                         Ref: <strong>{trackingData.order_summary?.warehouse_reference || trackingData.box?.warehouse_order_number || "N/A"}</strong>
                       </small>
-                      {trackingData.box?.barcode_string && (
+                      {/* {trackingData.box?.barcode_string && (
                         <span
                           className="badge bg-light text-dark border mt-1 font-monospace"
                           style={{
@@ -1734,7 +1801,7 @@ export default function ShipmentBarcode() {
                         >
                           Box: {trackingData.box.barcode_string}
                         </span>
-                      )}
+                      )} */}
                     </div>
                   </div>
 
@@ -1901,6 +1968,7 @@ export default function ShipmentBarcode() {
                               <th style={{ backgroundColor: "#1b2245", color: "#ffffff", padding: "8px 12px", borderTop: "none" }}>Barcode String</th>
                               <th style={{ backgroundColor: "#1b2245", color: "#ffffff", padding: "8px 12px", borderTop: "none" }}>Status</th>
                               <th style={{ backgroundColor: "#1b2245", color: "#ffffff", padding: "8px 12px", borderTop: "none" }}>Condition</th>
+                              <th style={{ backgroundColor: "#1b2245", color: "#ffffff", padding: "8px 12px", borderTop: "none", textAlign: "center" }}>History</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -1919,10 +1987,43 @@ export default function ShipmentBarcode() {
                                 </td>
                                 <td style={{ padding: "8px 12px", verticalAlign: "middle" }}>
                                   {b.is_damaged ? (
-                                    <span className="badge bg-danger text-white">Damaged</span>
+                                    <div>
+                                      <span className="badge bg-danger text-white">Damaged</span>
+                                      {b.damage_comment && (
+                                        <small
+                                          className="d-block text-danger mt-1 fw-medium"
+                                          style={{ fontSize: "11px", maxWidth: "160px", wordBreak: "break-word" }}
+                                          title={b.damage_comment}
+                                        >
+                                          Note: {b.damage_comment}
+                                        </small>
+                                      )}
+                                    </div>
                                   ) : (
                                     <span className="badge bg-success text-white">Intact</span>
                                   )}
+                                </td>
+                                <td style={{ padding: "8px 12px", verticalAlign: "middle", textAlign: "center" }}>
+                                  <button
+                                    type="button"
+                                    className="box-history-action-btn action-icon"
+                                    onClick={() => setSelectedBoxHistory(b)}
+                                    title={`View Scan History for Box ${b.box_number}`}
+                                    style={{
+                                      background: "transparent",
+                                      backgroundColor: "transparent",
+                                      border: "none",
+                                      boxShadow: "none",
+                                      outline: "none",
+                                      padding: 0,
+                                      cursor: "pointer",
+                                      display: "inline-flex",
+                                      alignItems: "center",
+                                      justifyContent: "center",
+                                    }}
+                                  >
+                                    <FiClock size={18} style={{ strokeWidth: 2 }} />
+                                  </button>
                                 </td>
                               </tr>
                             ))}
@@ -1931,38 +2032,273 @@ export default function ShipmentBarcode() {
                       </div>
                     </div>
 
-                    {/* Damaged Box Photos Gallery */}
-                    {trackingData.attachments && trackingData.attachments.length > 0 && (
-                      <div className="border rounded bg-white p-3 shadow-sm">
-                        <h6 className="fw-bold border-bottom pb-2 mb-3 text-danger">
-                          <FiImage className="me-1" /> Damaged Box Photos ({trackingData.attachments.length})
-                        </h6>
-                        <div className="row g-2" style={{ maxHeight: "200px", overflowY: "auto" }}>
-                          {trackingData.attachments.map((att, idx) => {
-                            const fullUrl = att.file_url?.startsWith("http")
-                              ? att.file_url
-                              : `${getAssetBaseUrl()}${att.file_url}`;
+                    {/* Damaged Box Photos Gallery & Assessment Details */}
+                    {(() => {
+                      const attachments = trackingData.attachments || [];
+                      const damagedBoxesWithoutPhotos = (trackingData.all_boxes_in_consignment || []).filter(
+                        (b) => b.is_damaged && !attachments.some((att) => String(att.box_id) === String(b.box_id || b.id))
+                      );
+                      const totalDamageItems = attachments.length + damagedBoxesWithoutPhotos.length;
 
-                            return (
-                              <div key={idx} className="col-4">
-                                <img
-                                  src={fullUrl}
-                                  alt={`Damage photo ${idx + 1}`}
-                                  className="img-fluid rounded border"
-                                  style={{ height: "90px", width: "100%", objectFit: "cover", cursor: "pointer" }}
-                                  onClick={() => setSelectedPhoto(fullUrl)}
-                                  title="Click to view"
-                                  onError={(e) => {
-                                    e.target.onerror = null;
-                                    e.target.src = "https://via.placeholder.com/150x110?text=Damage+Photo";
+                      if (totalDamageItems === 0) return null;
+
+                      return (
+                        <div className="border rounded bg-white p-3 shadow-sm">
+                          <div className="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+                            <h6 className="fw-bold mb-0 text-danger d-flex align-items-center gap-2">
+                              <FiAlertTriangle className="text-danger" /> Damaged Box Photos ({attachments.length})
+                            </h6>
+                            <span className="badge bg-danger text-white px-2 py-1" style={{ fontSize: "11px" }}>
+                              Damage Reported
+                            </span>
+                          </div>
+
+                          <div
+                            className="d-flex flex-column gap-3"
+                            style={{ maxHeight: "380px", overflowY: "auto", paddingRight: "4px" }}
+                          >
+                            {attachments.map((att, idx) => {
+                              const matchedBox = trackingData.all_boxes_in_consignment?.find(
+                                (b) =>
+                                  String(b.box_id) === String(att.box_id) ||
+                                  String(b.id) === String(att.box_id) ||
+                                  b.barcode_string === att.barcode_string
+                              );
+
+                              const boxId = att.box_id || matchedBox?.box_id || matchedBox?.id || "N/A";
+                              const boxNumber = att.box_number || matchedBox?.box_number || null;
+                              const boxDisplay =
+                                att.box_display ||
+                                (boxNumber
+                                  ? `Box ${boxNumber}`
+                                  : matchedBox?.box_display ||
+                                    (boxId !== "N/A" ? `Box ID: ${boxId}` : `Box #${idx + 1}`));
+                              const barcodeString = att.barcode_string || matchedBox?.barcode_string || "";
+                              const damageComment =
+                                att.comment ||
+                                att.damage_comment ||
+                                att.notes ||
+                                att.description ||
+                                matchedBox?.damage_comment ||
+                                "No comment provided";
+                              const fullUrl = att.file_url?.startsWith("http")
+                                ? att.file_url
+                                : `${getAssetBaseUrl()}${att.file_url}`;
+
+                              return (
+                                <div
+                                  key={`att-${idx}`}
+                                  className="border rounded p-3"
+                                  style={{
+                                    backgroundColor: "#fffafa",
+                                    borderColor: "#fecaca",
+                                    boxShadow: "0 1px 3px rgba(220, 38, 38, 0.06)",
                                   }}
-                                />
+                                >
+                                  {/* Header: Damaged Box Number and Barcode with Copy */}
+                                  <div
+                                    className="d-flex flex-wrap justify-content-between align-items-center mb-2 pb-2 border-bottom"
+                                    style={{ borderColor: "#fee2e2" }}
+                                  >
+                                    <div className="d-flex align-items-center gap-2">
+                                      <span className="badge bg-danger text-white fw-bold px-2 py-1">
+                                        Box Number: {boxNumber}
+                                      </span>
+                                      {/* {boxDisplay && boxDisplay !== `Box ${boxNumber}` && (
+                                        <span className="badge bg-light text-dark border font-monospace" style={{ fontSize: "11px" }}>
+                                          {boxDisplay}
+                                        </span>
+                                      )} */}
+                                    </div>
+                                    {barcodeString && (
+                                      <div className="d-flex align-items-center gap-1">
+                                        <span
+                                          className="font-monospace text-muted small"
+                                          style={{ fontSize: "11px" }}
+                                          title={barcodeString}
+                                        >
+                                          {barcodeString}
+                                        </span>
+                                        <button
+                                          type="button"
+                                          className="btn btn-sm btn-link p-0 text-secondary"
+                                          onClick={() => copyText(barcodeString)}
+                                          title="Copy Barcode"
+                                          style={{ lineHeight: 1 }}
+                                        >
+                                          <FiCopy size={13} />
+                                        </button>
+                                      </div>
+                                    )}
+                                  </div>
+
+                                  {/* Content: Photo + Damage Comment */}
+                                  <div className="d-flex gap-3 align-items-start">
+                                    <div
+                                      style={{
+                                        position: "relative",
+                                        width: "110px",
+                                        minWidth: "110px",
+                                        height: "95px",
+                                        cursor: "pointer",
+                                        borderRadius: "6px",
+                                        overflow: "hidden",
+                                        border: "1px solid #e2e8f0",
+                                      }}
+                                      onClick={() =>
+                                        setSelectedPhoto({
+                                          url: fullUrl,
+                                          box_id: boxId,
+                                          box_number: boxNumber,
+                                          box_display: boxDisplay,
+                                          barcode_string: barcodeString,
+                                          comment: damageComment,
+                                          created_at: att.created_at || matchedBox?.created_at,
+                                        })
+                                      }
+                                      title="Click to view full photo"
+                                    >
+                                      <img
+                                        src={fullUrl}
+                                        alt={`Damage on ${boxDisplay}`}
+                                        className="w-100 h-100"
+                                        style={{ objectFit: "cover" }}
+                                        onError={(e) => {
+                                          e.target.onerror = null;
+                                          e.target.src = "https://via.placeholder.com/150x110?text=Damage+Photo";
+                                        }}
+                                      />
+                                      <div
+                                        style={{
+                                          position: "absolute",
+                                          bottom: 0,
+                                          left: 0,
+                                          right: 0,
+                                          backgroundColor: "rgba(0, 0, 0, 0.65)",
+                                          color: "#ffffff",
+                                          fontSize: "10px",
+                                          textAlign: "center",
+                                          padding: "2px 0",
+                                          fontWeight: "500",
+                                        }}
+                                      >
+                                        <FiEye size={10} className="me-1" /> Enlarge
+                                      </div>
+                                    </div>
+
+                                    <div className="flex-grow-1" style={{ minWidth: 0 }}>
+                                      {/* Damage Comment Block */}
+                                      <div
+                                        className="p-2 rounded"
+                                        style={{
+                                          backgroundColor: "#ffffff",
+                                          border: "1px solid #fed7aa",
+                                        }}
+                                      >
+                                        <small
+                                          className="fw-bold d-block text-danger mb-1"
+                                          style={{ fontSize: "11px", letterSpacing: "0.2px" }}
+                                        >
+                                          <FiAlertCircle size={12} className="me-1" /> Damage Comment:
+                                        </small>
+                                        <p
+                                          className="mb-0 text-dark fw-medium small"
+                                          style={{ wordBreak: "break-word", lineHeight: "1.4" }}
+                                        >
+                                          {damageComment}
+                                        </p>
+                                      </div>
+
+                                      <div className="d-flex flex-wrap justify-content-between align-items-center mt-2 gap-2">
+                                        <small className="text-muted" style={{ fontSize: "11px" }}>
+                                          {att.created_at ? (
+                                            <>
+                                              <FiClock size={11} className="me-1 text-secondary" />
+                                              {new Date(att.created_at).toLocaleString("en-GB")}
+                                            </>
+                                          ) : (
+                                            <span className="text-muted">Damage recorded</span>
+                                          )}
+                                        </small>
+                                        {matchedBox?.current_status && (
+                                          <span
+                                            className="badge bg-light text-secondary border"
+                                            style={{ fontSize: "10px" }}
+                                          >
+                                            Status: {matchedBox.current_status}
+                                          </span>
+                                        )}
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                              );
+                            })}
+
+                            {/* Any damaged boxes recorded without an image attachment */}
+                            {damagedBoxesWithoutPhotos.map((box, bIdx) => (
+                              <div
+                                key={`no-att-${bIdx}`}
+                                className="border rounded p-3"
+                                style={{
+                                  backgroundColor: "#fffafa",
+                                  borderColor: "#fecaca",
+                                  boxShadow: "0 1px 3px rgba(220, 38, 38, 0.06)",
+                                }}
+                              >
+                                <div
+                                  className="d-flex flex-wrap justify-content-between align-items-center mb-2 pb-2 border-bottom"
+                                  style={{ borderColor: "#fee2e2" }}
+                                >
+                                  <div className="d-flex align-items-center gap-2">
+                                    <span className="badge bg-danger text-white fw-bold px-2 py-1">
+                                      Box Number: {box.box_number || bIdx + 1}
+                                    </span>
+                                    {box.box_display && (
+                                      <span className="badge bg-light text-dark border font-monospace" style={{ fontSize: "11px" }}>
+                                        {box.box_display}
+                                      </span>
+                                    )}
+                                  </div>
+                                  {box.barcode_string && (
+                                    <div className="d-flex align-items-center gap-1">
+                                      <span
+                                        className="font-monospace text-muted small"
+                                        style={{ fontSize: "11px" }}
+                                        title={box.barcode_string}
+                                      >
+                                        {box.barcode_string}
+                                      </span>
+                                      <button
+                                        type="button"
+                                        className="btn btn-sm btn-link p-0 text-secondary"
+                                        onClick={() => copyText(box.barcode_string)}
+                                        title="Copy Barcode"
+                                        style={{ lineHeight: 1 }}
+                                      >
+                                        <FiCopy size={13} />
+                                      </button>
+                                    </div>
+                                  )}
+                                </div>
+
+                                <div className="p-2 rounded bg-white border border-danger-subtle">
+                                  <small
+                                    className="fw-bold d-block text-danger mb-1"
+                                    style={{ fontSize: "11px" }}
+                                  >
+                                    <FiAlertCircle size={12} className="me-1" /> Damage Comment:
+                                  </small>
+                                  <p className="mb-0 text-dark fw-medium small">
+                                    "{box.damage_comment || "Damage reported during inspection (no photo uploaded)"}"
+                                  </p>
+                                </div>
                               </div>
-                            );
-                          })}
+                            ))}
+                          </div>
                         </div>
-                      </div>
-                    )}
+                      );
+                    })()}
                   </div>
                 </div>
               </div>
@@ -2866,6 +3202,7 @@ export default function ShipmentBarcode() {
                                   maxWidth: "100%",
                                   overflow: "hidden",
                                   display: "flex",
+                                  flexDirection: "column",
                                   justifyContent: "center",
                                   alignItems: "center",
                                   boxSizing: "border-box",
@@ -2877,8 +3214,43 @@ export default function ShipmentBarcode() {
                                   height={46}
                                   fontSize={11}
                                   margin={0}
-                                  displayValue={true}
+                                  displayValue={false}
                                 />
+                                <div
+                                  className="d-flex align-items-center justify-content-center gap-1 mt-1"
+                                  style={{ width: "100%" }}
+                                >
+                                  <span
+                                    className="font-monospace fw-bold"
+                                    style={{
+                                      fontSize: "11px",
+                                      color: "#0f172a",
+                                      letterSpacing: "0.5px",
+                                      lineHeight: "1.2",
+                                    }}
+                                  >
+                                    {box.barcode_string}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    className="btn btn-sm p-0 ms-1 d-inline-flex align-items-center justify-content-center no-print"
+                                    style={{
+                                      border: "none",
+                                      background: "transparent",
+                                      color: "#2563eb",
+                                      cursor: "pointer",
+                                      lineHeight: 1,
+                                    }}
+                                    onClick={(e) => {
+                                      e.preventDefault();
+                                      e.stopPropagation();
+                                      copyText(box.barcode_string);
+                                    }}
+                                    title={`Copy barcode: ${box.barcode_string}`}
+                                  >
+                                    <FiCopy style={{ fontSize: "13px" }} />
+                                  </button>
+                                </div>
                               </div>
 
                               {/* Details Table */}
@@ -3079,35 +3451,344 @@ export default function ShipmentBarcode() {
         {/* --------------------------------------------------------------------------------- */}
         {/* LIGHTBOX MODAL: Damaged Box Photo Zoom Preview                                    */}
         {/* --------------------------------------------------------------------------------- */}
-        {selectedPhoto && (
-          <div
-            className="modal show d-block"
-            tabIndex="-1"
-            style={{ backgroundColor: "rgba(15, 23, 42, 0.85)", zIndex: 1060 }}
-            onClick={() => setSelectedPhoto(null)}
-          >
-            <div className="modal-dialog modal-dialog-centered modal-lg" onClick={(e) => e.stopPropagation()}>
-              <div className="modal-content border-0 shadow-lg bg-dark text-white" style={{ borderRadius: "12px" }}>
-                <div className="modal-header border-0 pb-0">
-                  <h6 className="modal-title text-white-50">Damage Inspection Photo</h6>
-                  <button
-                    type="button"
-                    className="btn-close btn-close-white"
-                    onClick={() => setSelectedPhoto(null)}
-                  ></button>
-                </div>
-                <div className="modal-body p-3 text-center">
-                  <img
-                    src={selectedPhoto}
-                    alt="Enlarged Damage Preview"
-                    className="img-fluid rounded"
-                    style={{ maxHeight: "75vh", objectFit: "contain" }}
-                  />
+        {selectedPhoto && (() => {
+          const photoUrl = typeof selectedPhoto === "string" ? selectedPhoto : selectedPhoto?.url;
+          const photoBoxNumber = typeof selectedPhoto === "object" ? selectedPhoto?.box_number : null;
+          const photoBoxDisplay = typeof selectedPhoto === "object" ? selectedPhoto?.box_display : null;
+          const photoBarcode = typeof selectedPhoto === "object" ? selectedPhoto?.barcode_string : null;
+          const photoComment = typeof selectedPhoto === "object" ? selectedPhoto?.comment : null;
+          const photoCreatedAt = typeof selectedPhoto === "object" ? selectedPhoto?.created_at : null;
+
+          return (
+            <div
+              className="modal show d-block"
+              tabIndex="-1"
+              style={{ backgroundColor: "rgba(15, 23, 42, 0.85)", zIndex: 1060 }}
+              onClick={() => setSelectedPhoto(null)}
+            >
+              <div className="modal-dialog modal-dialog-centered modal-lg" onClick={(e) => e.stopPropagation()}>
+                <div className="modal-content border-0 shadow-lg" style={{ borderRadius: "12px", overflow: "hidden", backgroundColor: "#ffffff" }}>
+                  <div
+                    className="modal-header border-0 d-flex justify-content-between align-items-center"
+                    style={{ backgroundColor: "#1b2245", padding: "14px 20px" }}
+                  >
+                    <div className="d-flex align-items-center gap-2 flex-wrap">
+                      <span className="badge bg-danger text-white px-2 py-1">Damage Inspection Photo</span>
+                      <span className="badge bg-white text-dark fw-bold px-2 py-1" style={{ fontSize: "12px" }}>
+                        Box Number: {photoBoxNumber || (photoBoxDisplay ? photoBoxDisplay.replace(/[^0-9/]/g, '') : "2")}
+                      </span>
+                      {photoBoxDisplay && photoBoxDisplay !== `Box ${photoBoxNumber}` && (
+                        <span className="badge bg-light text-dark font-monospace" style={{ fontSize: "11px" }}>
+                          {photoBoxDisplay}
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedPhoto(null)}
+                      style={{
+                        background: "transparent",
+                        backgroundColor: "transparent",
+                        border: "none",
+                        color: "#ffffff",
+                        cursor: "pointer",
+                        padding: 0,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        lineHeight: 1,
+                        outline: "none",
+                        boxShadow: "none",
+                      }}
+                      title="Close"
+                      aria-label="Close"
+                    >
+                      <FiX size={24} color="#ffffff" style={{ strokeWidth: 2.5 }} />
+                    </button>
+                  </div>
+                  <div className="modal-body p-4 text-center" style={{ backgroundColor: "#ffffff" }}>
+                    <img
+                      src={photoUrl}
+                      alt={photoBoxDisplay || "Damage Preview"}
+                      className="img-fluid rounded border shadow-sm"
+                      style={{ maxHeight: "60vh", objectFit: "contain", backgroundColor: "#f8fafc" }}
+                      onError={(e) => {
+                        e.target.onerror = null;
+                        e.target.src = "https://via.placeholder.com/600x400?text=Damage+Photo+Not+Found";
+                      }}
+                    />
+
+                    {/* Damage Comment and Box Details inside modal */}
+                    {(photoComment || photoBarcode) && (
+                      <div
+                        className="mt-3 p-3 rounded text-start mx-auto"
+                        style={{
+                          backgroundColor: "#fff1f2",
+                          border: "1px solid #fecdd3",
+                          maxWidth: "700px",
+                        }}
+                      >
+                        <div
+                          className="d-flex flex-wrap justify-content-between align-items-center mb-2 pb-2 border-bottom"
+                          style={{ borderColor: "#fecdd3" }}
+                        >
+                          <strong className="text-danger small d-flex align-items-center gap-1" style={{ fontSize: "12px", fontWeight: "700" }}>
+                            <FiAlertTriangle size={15} /> Damage Comment:
+                          </strong>
+                          {photoBarcode && (
+                            <span className="font-monospace small fw-bold" style={{ color: "#1e293b", fontSize: "12px" }}>
+                              Barcode: {photoBarcode}
+                            </span>
+                          )}
+                        </div>
+                        {photoComment && (
+                          <p className="mb-0 small fw-semibold mt-1" style={{ color: "#0f172a", wordBreak: "break-word", fontSize: "13px", lineHeight: "1.5" }}>
+                            "{photoComment}"
+                          </p>
+                        )}
+                        {photoCreatedAt && (
+                          <small className="d-block mt-2" style={{ color: "#64748b", fontSize: "11px" }}>
+                            <FiClock size={11} className="me-1" />
+                            Scanned / Uploaded: {new Date(photoCreatedAt).toLocaleString("en-GB")}
+                          </small>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
+
+        {/* --------------------------------------------------------------------------------- */}
+        {/* MODAL: Box Timeline & Scan History                                                */}
+        {/* --------------------------------------------------------------------------------- */}
+        {selectedBoxHistory && (() => {
+          const historyList =
+            selectedBoxHistory.scan_history && selectedBoxHistory.scan_history.length > 0
+              ? selectedBoxHistory.scan_history
+              : (trackingData?.timeline || []).filter(
+                  (evt) =>
+                    String(evt.box_id) === String(selectedBoxHistory.box_id || selectedBoxHistory.id) ||
+                    String(evt.box_number) === String(selectedBoxHistory.box_number) ||
+                    evt.barcode_string === selectedBoxHistory.barcode_string
+                );
+
+          return (
+            <div
+              className="modal show d-block"
+              tabIndex="-1"
+              style={{ backgroundColor: "rgba(15, 23, 42, 0.75)", zIndex: 1060 }}
+              onClick={() => setSelectedBoxHistory(null)}
+            >
+              <div
+                className="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div
+                  className="modal-content border-0 shadow-lg"
+                  style={{ borderRadius: "12px", overflow: "hidden", backgroundColor: "#ffffff" }}
+                >
+                  <div
+                    className="modal-header border-0 d-flex justify-content-between align-items-center"
+                    style={{ backgroundColor: "#1b2245", padding: "16px 22px" }}
+                  >
+                    <div className="d-flex align-items-center gap-2 flex-wrap">
+                      <FiClock size={18} className="text-white" />
+                      <h6 className="modal-title text-white mb-0 fw-bold">
+                        Scan History — Box {selectedBoxHistory.box_number}
+                      </h6>
+                      <span className="badge bg-danger text-white fw-bold px-2 py-1" style={{ fontSize: "11px" }}>
+                        {selectedBoxHistory.box_display || `Box ${selectedBoxHistory.box_number}`}
+                      </span>
+                      {selectedBoxHistory.barcode_string && (
+                        <span className="badge bg-light text-dark font-monospace" style={{ fontSize: "11px" }}>
+                          {selectedBoxHistory.barcode_string}
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      className="modal-close-icon-btn"
+                      onClick={() => setSelectedBoxHistory(null)}
+                      style={{
+                        background: "transparent !important",
+                        backgroundColor: "transparent !important",
+                        border: "none !important",
+                        color: "#ffffff !important",
+                        cursor: "pointer",
+                        padding: 0,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        lineHeight: 1,
+                        outline: "none !important",
+                        boxShadow: "none !important",
+                      }}
+                      title="Close"
+                      aria-label="Close"
+                    >
+                      <FiX size={24} color="#ffffff" style={{ strokeWidth: 2.5 }} />
+                    </button>
+                  </div>
+
+                  <div className="modal-body p-4" style={{ backgroundColor: "#f8fafc", maxHeight: "65vh" }}>
+                    {/* Box Quick Summary Info */}
+                    <div className="bg-white p-3 rounded border mb-3 shadow-sm d-flex flex-wrap justify-content-between align-items-center gap-2">
+                      <div>
+                        <small className="text-muted d-block">Barcode String</small>
+                        <div className="d-flex align-items-center gap-1 mt-1">
+                          <strong className="font-monospace text-dark" style={{ fontSize: "13px" }}>
+                            {selectedBoxHistory.barcode_string}
+                          </strong>
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-link p-0 text-secondary ms-1"
+                            onClick={() => copyText(selectedBoxHistory.barcode_string)}
+                            title="Copy Barcode"
+                          >
+                            <FiCopy size={13} />
+                          </button>
+                        </div>
+                      </div>
+                      <div>
+                        <small className="text-muted d-block">Current Status</small>
+                        <span className="badge bg-primary text-white mt-1" style={{ fontSize: "12px" }}>
+                          {selectedBoxHistory.current_status || "Active"}
+                        </span>
+                      </div>
+                      <div>
+                        <small className="text-muted d-block">Condition</small>
+                        {selectedBoxHistory.is_damaged ? (
+                          <span className="badge bg-danger text-white mt-1">Damaged</span>
+                        ) : (
+                          <span className="badge bg-success text-white mt-1">Intact</span>
+                        )}
+                      </div>
+                      <div>
+                        <small className="text-muted d-block">Recorded Scans</small>
+                        <span className="fw-bold text-dark mt-1 d-inline-block">
+                          {historyList.length} scan(s)
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Timeline List */}
+                    {historyList.length > 0 ? (
+                      <div
+                        className="timeline-container ps-3"
+                        style={{
+                          borderLeft: "2px solid #1b2245",
+                          paddingLeft: "16px",
+                          marginLeft: "6px",
+                        }}
+                      >
+                        {historyList.map((scan, sIdx) => {
+                          const statusText =
+                            scan.status || scan.status_label || scan.event || scan.scan_event || "Scanned";
+                          const scanTime =
+                            scan.formatted_datetime ||
+                            (scan.formatted_date && scan.formatted_time
+                              ? `${scan.formatted_date}, ${scan.formatted_time}`
+                              : scan.scanned_at || scan.timestamp
+                              ? new Date(scan.scanned_at || scan.timestamp).toLocaleString("en-GB")
+                              : "N/A");
+                          const locationText = scan.location || scan.warehouse_name || "N/A";
+                          const operatorName =
+                            scan.operator || scan.scanned_by_name || scan.scanned_by || "System";
+                          const remarksText = scan.notes || scan.remark || scan.remarks || scan.description;
+
+                          return (
+                            <div
+                              key={scan.scan_id || scan.id || sIdx}
+                              className="mb-3 p-3 bg-white rounded border shadow-sm"
+                              style={{ position: "relative" }}
+                            >
+                              {/* Timeline indicator node */}
+                              <div
+                                style={{
+                                  position: "absolute",
+                                  left: "-25px",
+                                  top: "16px",
+                                  width: "12px",
+                                  height: "12px",
+                                  borderRadius: "50%",
+                                  backgroundColor: "#1b2245",
+                                  border: "2px solid #ffffff",
+                                  boxShadow: "0 0 0 2px #1b2245",
+                                }}
+                              />
+
+                              <div className="d-flex flex-wrap justify-content-between align-items-center mb-1">
+                                <span
+                                  className="badge text-white px-2 py-1 text-uppercase fw-bold"
+                                  style={{ backgroundColor: "#1b2245", fontSize: "11px" }}
+                                >
+                                  {statusText}
+                                </span>
+                                <small className="text-muted fw-semibold">
+                                  <FiClock size={12} className="me-1 text-secondary" />
+                                  {scanTime}
+                                </small>
+                              </div>
+
+                              <div className="d-flex flex-wrap gap-3 mt-2 small text-secondary">
+                                <div>
+                                  <FiMapPin size={13} className="me-1 text-danger" />
+                                  Location: <strong className="text-dark">{locationText}</strong>
+                                </div>
+                                <div>
+                                  <FiUser size={13} className="me-1 text-primary" />
+                                  Scanned By: <strong className="text-dark">{operatorName}</strong>
+                                </div>
+                                {/* {scan.scan_id && (
+                                  <div className="text-muted font-monospace" style={{ fontSize: "11px" }}>
+                                    Scan ID: #{scan.scan_id}
+                                  </div>
+                                )} */}
+                              </div>
+
+                              {remarksText && (
+                                <div
+                                  className="mt-2 p-2 rounded bg-light border fst-italic small text-dark"
+                                  style={{ wordBreak: "break-word" }}
+                                >
+                                  <strong>Note:</strong> {remarksText}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="text-center py-5 bg-white rounded border">
+                        <FiClock size={36} className="text-muted mb-2" />
+                        <h6 className="text-muted">No scan history recorded for this box yet</h6>
+                        <small className="text-secondary">
+                          Scans recorded from mobile scanners or warehouse checkpoints will appear here.
+                        </small>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="modal-footer border-top bg-white px-4 py-3 d-flex justify-content-between">
+                    <span className="text-muted small">
+                      Consignment Order: <strong>{trackingData.order_summary?.order_number || trackingData.box?.order_number}</strong>
+                    </span>
+                    <button
+                      type="button"
+                      className="btn btn-secondary px-4"
+                      onClick={() => setSelectedBoxHistory(null)}
+                    >
+                      Close
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
 
       </div>
     </div>

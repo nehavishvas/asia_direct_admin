@@ -153,6 +153,26 @@ export default function Managefreight() {
     "Expired",
   ];
 
+  const getQuoteStatusLabel = (item = {}) => {
+    const raw =
+      item?.["Quote status"] ??
+      item?.["Quote Status"] ??
+      item?.["Freight Quote status"] ??
+      item?.quote_status ??
+      item?.quote_tracking_status ??
+      "Draft";
+    if (raw === undefined || raw === null || raw === "" || raw === "null") return "Draft";
+    const s = String(raw).trim().toLowerCase();
+    if (s === "1" || s === "accepted" || s === "accept") return "Accepted";
+    if (s === "4" || s === "estimated" || s === "estimate") return "Estimated";
+    if (s === "2" || s === "declined" || s === "decline" || s === "rejected" || s === "reject") return "Declined";
+    if (s === "0" || s === "pending") return "Pending";
+    if (s === "negotiation") return "Negotiation";
+    if (s === "draft") return "Draft";
+    if (s === "expired") return "Expired";
+    return String(raw).charAt(0).toUpperCase() + String(raw).slice(1);
+  };
+
   const getTrackStatusBadgeStyle = (status) => {
     switch (status?.toLowerCase()) {
       case "draft":
@@ -673,6 +693,10 @@ export default function Managefreight() {
       item?.quote_tracking_status
         ?.toLowerCase()
         ?.includes(searchQuery?.toLowerCase()) ||
+      (item?.["Quote status"] &&
+        String(item["Quote status"]).toLowerCase().includes(searchQuery?.toLowerCase())) ||
+      (item?.quote_status &&
+        String(item.quote_status).toLowerCase().includes(searchQuery?.toLowerCase())) ||
       item?.freight?.toLowerCase()?.includes(searchQuery?.toLowerCase()) ||
       item?.freight_number?.toLowerCase()?.includes(searchQuery?.toLowerCase())
     );
@@ -1052,12 +1076,7 @@ export default function Managefreight() {
 
   const handleOpenStatusModal = (item) => {
     setSelectedFreightForStatus(item);
-    const initialStatus =
-      item?.quote_tracking_status &&
-      item?.quote_tracking_status !== "null" &&
-      String(item?.quote_tracking_status).trim() !== ""
-        ? item.quote_tracking_status
-        : "Draft";
+    const initialStatus = getQuoteStatusLabel(item);
     setStatusForm({
       status: initialStatus,
       comment: "",
@@ -1606,12 +1625,7 @@ export default function Managefreight() {
                             const daaaa = new Date(
                               item?.freight_created_at,
                             ).toLocaleDateString("en-GB");
-                            const quoteTrackingStatus =
-                              item?.quote_tracking_status &&
-                              item?.quote_tracking_status !== "null" &&
-                              String(item?.quote_tracking_status).trim() !== ""
-                                ? item.quote_tracking_status
-                                : "Draft";
+                            const quoteTrackingStatus = getQuoteStatusLabel(item);
                             return (
                               <>
                                 <tr key={index}>
@@ -2030,11 +2044,11 @@ export default function Managefreight() {
                                           className="text-secondary small me-1"
                                           style={{ fontSize: "12px", fontWeight: "600" }}
                                         >
-                                          Quote Status:
+                                          Freight Quote status:
                                         </span>
                                         <span
                                           onClick={() => handleOpenStatusModal(item)}
-                                          title="Click to change Quote Status"
+                                          title="Click to change Freight Quote status"
                                           style={{
                                             padding: "3px 10px",
                                             borderRadius: "12px",
@@ -3642,11 +3656,11 @@ export default function Managefreight() {
                                   fontSize: "11px",
                                   fontWeight: "600",
                                   ...getTrackStatusBadgeStyle(
-                                    selectedFreightForStatus.quote_tracking_status || "Draft"
+                                    getQuoteStatusLabel(selectedFreightForStatus)
                                   ),
                                 }}
                               >
-                                {selectedFreightForStatus.quote_tracking_status || "Draft"}
+                                {getQuoteStatusLabel(selectedFreightForStatus)}
                               </span>
                             </div>
                           </div>

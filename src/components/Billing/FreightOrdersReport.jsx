@@ -58,6 +58,31 @@ const FreightOrdersReport = () => {
         return String(raw).charAt(0).toUpperCase() + String(raw).slice(1);
     };
 
+    const getQuoteStatusLabel = (item = {}) => {
+        const raw = item["Quote status"] !== undefined && item["Quote status"] !== null && item["Quote status"] !== ""
+            ? item["Quote status"]
+            : (item["Quote Status"] !== undefined && item["Quote Status"] !== null && item["Quote Status"] !== ""
+                ? item["Quote Status"]
+                : (item["Freight Quote status"] !== undefined && item["Freight Quote status"] !== null && item["Freight Quote status"] !== ""
+                    ? item["Freight Quote status"]
+                    : (item.quote_status !== undefined && item.quote_status !== null && item.quote_status !== ""
+                        ? item.quote_status
+                        : (item.quote_tracking_status !== undefined && item.quote_tracking_status !== null && item.quote_tracking_status !== ""
+                            ? item.quote_tracking_status
+                            : "Accepted"))));
+
+        if (raw === undefined || raw === null || raw === "") return "Accepted";
+        const s = String(raw).trim().toLowerCase();
+        if (s === "1" || s === "accepted" || s === "accept") return "Accepted";
+        if (s === "4" || s === "estimated" || s === "estimate") return "Estimated";
+        if (s === "2" || s === "declined" || s === "decline" || s === "rejected" || s === "reject") return "Declined";
+        if (s === "0" || s === "pending") return "Pending";
+        if (s === "negotiation") return "Negotiation";
+        if (s === "draft") return "Draft";
+        if (s === "expired") return "Expired";
+        return String(raw).charAt(0).toUpperCase() + String(raw).slice(1);
+    };
+
     const getStatusBadgeClass = (statusLabel) => {
         switch (statusLabel) {
             case "Accepted":
@@ -65,9 +90,14 @@ const FreightOrdersReport = () => {
             case "Estimated":
                 return "bg-info text-white";
             case "Declined":
+            case "Rejected":
                 return "bg-danger text-white";
             case "Pending":
                 return "bg-warning text-dark";
+            case "Negotiation":
+                return "bg-primary text-white";
+            case "Draft":
+                return "bg-secondary text-white";
             default:
                 return "bg-secondary text-white";
         }
@@ -339,6 +369,7 @@ const FreightOrdersReport = () => {
                                                         <th className="text-center text-nowrap">Hazardous</th>
                                                         <th className="text-start text-nowrap">Sales Rep</th>
                                                         <th className="text-center text-nowrap">Status</th>
+                                                        <th className="text-center text-nowrap">Freight Quote status</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody>
@@ -361,6 +392,8 @@ const FreightOrdersReport = () => {
                                                             const salesRep = item["Sales rep"] || item.sales_representative || item.sales_name || "-";
                                                             const statusText = getStatusLabel(item["Status"] !== undefined ? item["Status"] : item.status, item);
                                                             const statusBadgeClass = getStatusBadgeClass(statusText);
+                                                            const quoteStatusText = getQuoteStatusLabel(item);
+                                                            const quoteStatusBadgeClass = getStatusBadgeClass(quoteStatusText);
 
                                                             return (
                                                                 <tr key={index} className="invoice-item-row">
@@ -397,12 +430,17 @@ const FreightOrdersReport = () => {
                                                                             {statusText}
                                                                         </span>
                                                                     </td>
+                                                                    <td className="text-center text-nowrap">
+                                                                        <span className={`badge ${quoteStatusBadgeClass}`}>
+                                                                            {quoteStatusText}
+                                                                        </span>
+                                                                    </td>
                                                                 </tr>
                                                             );
                                                         })
                                                     ) : (
                                                         <tr>
-                                                            <td colSpan="13" className="text-center text-muted py-4">
+                                                            <td colSpan="14" className="text-center text-muted py-4">
                                                                 No freight orders found for the selected criteria.
                                                             </td>
                                                         </tr>
@@ -429,7 +467,7 @@ const FreightOrdersReport = () => {
                         }
                         .report-table {
                             width: 100%;
-                            min-width: 1150px;
+                            min-width: 1200px;
                             border-collapse: collapse;
                             margin-top: 15px;
                             background-color: #ffffff;

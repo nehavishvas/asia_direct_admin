@@ -41,7 +41,11 @@ export default function Shipmentdeailspage() {
       })
       .then((response) => {
         console.log(response.data);
-        setDatat1(response.data.shipment);
+        const shipmentData = response.data.shipment || {};
+        if (!shipmentData.added_by_name && datat?.added_by_name) {
+          shipmentData.added_by_name = datat.added_by_name;
+        }
+        setDatat1(shipmentData);
         setTabledata(response.data.details);
         setTabledata1(response.data.clearance);
       })
@@ -188,6 +192,13 @@ export default function Shipmentdeailspage() {
                               <p className="client_para">Status</p>
                               <p className="or_para">{datat1?.status}</p>
                             </div>
+
+                            {(datat1?.added_by_name || datat?.added_by_name) && (
+                              <div className="view_box">
+                                <p className="client_para">Added By</p>
+                                <p className="or_para">{datat1?.added_by_name || datat?.added_by_name}</p>
+                              </div>
+                            )}
 
                           </div>
                         </div>

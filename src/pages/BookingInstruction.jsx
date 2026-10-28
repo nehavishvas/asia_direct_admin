@@ -15,6 +15,7 @@ const BookingInstruction = () => {
   const loaction = useLocation();
   console.log(loaction?.state?.data);
   const info = loaction?.state?.data;
+
   const { toPDF, targetRef } = usePDF({
     filename: "Booking Instruction.pdf",
     pdfOptions: {
@@ -70,6 +71,7 @@ const BookingInstruction = () => {
     // navigate("/Admin/WarehouseOrder");
     window.history.back();
   };
+
   return (
     <div className="wpWrapper">
       <div className="container-fluid">
@@ -2859,7 +2861,7 @@ const BookingInstruction = () => {
                             <p style={{ marginBottom: "2px" }}>
                               <strong>Account Name</strong>
                             </p>
-                            <p>Dancliff Logistics Limited</p>
+                            <p>Asia Direct-Africa</p>
                           </div>
                           <div>
                             <p style={{ marginBottom: "2px" }}>

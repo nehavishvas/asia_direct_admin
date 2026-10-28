@@ -694,33 +694,6 @@ const FreightAdminByItemReport = () => {
                                                                             </td>
                                                                         </tr>
                                                                     )}
-
-                                                                    {/* Item Subtotal Row */}
-                                                                    <tr className="item-subtotal-row">
-                                                                        <td colSpan="3" className="text-start fw-bold">
-                                                                            Total for {itemTitle}
-                                                                        </td>
-                                                                        <td className="text-end fw-bold">
-                                                                            {item.total_qty_display || formatQty(item.total_qty)}
-                                                                        </td>
-                                                                        <td className="text-end fw-bold">
-                                                                            {getItemDimension(item)}
-                                                                        </td>
-                                                                        <td className="text-end fw-bold">
-                                                                            {getItemWeight(item)}
-                                                                        </td>
-                                                                        <td className="text-end fw-bold">
-                                                                            {getItemVolume(item)}
-                                                                        </td>
-                                                                        <td className="text-start fw-bold">
-                                                                            {item.type || item.fcl_lcl || ""}
-                                                                        </td>
-                                                                    </tr>
-
-                                                                    {/* Spacer between item groups */}
-                                                                    <tr className="spacer-row">
-                                                                        <td colSpan="8"></td>
-                                                                    </tr>
                                                                 </React.Fragment>
                                                             );
                                                         })
@@ -729,26 +702,6 @@ const FreightAdminByItemReport = () => {
                                                             <td colSpan="8" className="text-center text-muted py-4">
                                                                 No data available for the selected filters.
                                                             </td>
-                                                        </tr>
-                                                    )}
-                                                    {grandTotal && items && items.length > 0 && (
-                                                        <tr className="grand-total-row">
-                                                            <td colSpan="3" className="text-start fw-bold grand-total-border">
-                                                                Grand Total:
-                                                            </td>
-                                                            <td className="text-end fw-bold grand-total-border">
-                                                                {grandTotal.qty_sold_display || grandTotal.total_qty_display || (grandTotal.qty_sold !== undefined ? formatQty(grandTotal.qty_sold) : (grandTotal.total_qty !== undefined ? formatQty(grandTotal.total_qty) : ""))}
-                                                            </td>
-                                                            <td className="text-end fw-bold grand-total-border">
-                                                                {grandTotal.total_dimension_display || grandTotal.dimension_display || grandTotal.diamension_display || (grandTotal.total_dimension !== undefined ? formatQty(grandTotal.total_dimension) : (grandTotal.dimension !== undefined ? formatQty(grandTotal.dimension) : ""))}
-                                                            </td>
-                                                            <td className="text-end fw-bold grand-total-border">
-                                                                {grandTotal.total_weight_display || grandTotal.weight_display || (grandTotal.total_weight !== undefined ? formatQty(grandTotal.total_weight) : (grandTotal.weight !== undefined ? formatQty(grandTotal.weight) : ""))}
-                                                            </td>
-                                                            <td className="text-end fw-bold grand-total-border">
-                                                                {grandTotal.total_volume_display || grandTotal.volume_display || grandTotal.total_volumetric_weight_display || (grandTotal.total_volume !== undefined ? formatQty(grandTotal.total_volume) : (grandTotal.volume !== undefined ? formatQty(grandTotal.volume) : ""))}
-                                                            </td>
-                                                            <td className="grand-total-border"></td>
                                                         </tr>
                                                     )}
                                                 </tbody>
@@ -787,26 +740,6 @@ const FreightAdminByItemReport = () => {
                                                             <td colSpan="8" className="text-center text-muted py-4">
                                                                 No data available for the selected filters.
                                                             </td>
-                                                        </tr>
-                                                    )}
-                                                    {grandTotal && items && items.length > 0 && (
-                                                        <tr className="grand-total-row">
-                                                            <td colSpan="3" className="text-start fw-bold grand-total-border">
-                                                                Grand Total:
-                                                            </td>
-                                                            <td className="text-end fw-bold grand-total-border">
-                                                                {grandTotal.qty_sold_display || grandTotal.total_qty_display || (grandTotal.qty_sold !== undefined ? formatQty(grandTotal.qty_sold) : (grandTotal.total_qty !== undefined ? formatQty(grandTotal.total_qty) : ""))}
-                                                            </td>
-                                                            <td className="text-end fw-bold grand-total-border">
-                                                                {grandTotal.total_dimension_display || grandTotal.dimension_display || grandTotal.diamension_display || (grandTotal.total_dimension !== undefined ? formatQty(grandTotal.total_dimension) : (grandTotal.dimension !== undefined ? formatQty(grandTotal.dimension) : ""))}
-                                                            </td>
-                                                            <td className="text-end fw-bold grand-total-border">
-                                                                {grandTotal.total_weight_display || grandTotal.weight_display || (grandTotal.total_weight !== undefined ? formatQty(grandTotal.total_weight) : (grandTotal.weight !== undefined ? formatQty(grandTotal.weight) : ""))}
-                                                            </td>
-                                                            <td className="text-end fw-bold grand-total-border">
-                                                                {grandTotal.total_volume_display || grandTotal.volume_display || grandTotal.total_volumetric_weight_display || (grandTotal.total_volume !== undefined ? formatQty(grandTotal.total_volume) : (grandTotal.volume !== undefined ? formatQty(grandTotal.volume) : ""))}
-                                                            </td>
-                                                            <td className="grand-total-border"></td>
                                                         </tr>
                                                     )}
                                                 </tbody>

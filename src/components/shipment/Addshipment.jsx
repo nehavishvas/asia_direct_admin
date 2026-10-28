@@ -10,6 +10,15 @@ import { Button, InputLabel, MenuItem, Modal, Select } from "@mui/material";
 export default function Addshipment() {
   const location = useLocation();
   const data123 = location?.state?.id || {};
+  const getLoggedInUserId = () => {
+    try {
+      const u = JSON.parse(localStorage.getItem("data123") || "{}");
+      return u?.id ?? u?.staff_id ?? u?.user_id ?? "";
+    } catch (e) {
+      return "";
+    }
+  };
+  const currentUserId = getLoggedInUserId();
   const [data, setData] = useState({
     freight: data123.freight || "",
     carrier: data123.carrier || "",
@@ -211,6 +220,7 @@ export default function Addshipment() {
     formdata.append("details", JSON.stringify(aggregatedArray));
     formdata.append("date_of_dispatch", data.date_of_dispatch);
     formdata.append("documentName", data.documentName);
+    formdata.append("added_by", getLoggedInUserId() || "");
     selectedDocs.forEach((doc) => {
       doc.files.forEach((file) => {
         formdata.append(doc.name, file);

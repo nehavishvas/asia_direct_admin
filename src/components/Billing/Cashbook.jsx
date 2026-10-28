@@ -4,7 +4,7 @@ import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
 import { Modal, Box } from "@mui/material";
 import { BsThreeDotsVertical, BsPlus } from "react-icons/bs";
-import { FiTrash2 } from "react-icons/fi";
+import { FiTrash2, FiX } from "react-icons/fi";
 import Swal from "sweetalert2";
 import CustomPagination from "../common/CustomPagination";
 
@@ -111,11 +111,14 @@ export default function Cashbook() {
     };
   };
 
-  const getCashbookList = async (page) => {
+  const getCashbookList = async (page, customSearch) => {
     try {
       setLoader(true);
+      const pageNum = page == undefined ? currentPage : page;
+      const currentSearch = customSearch !== undefined ? customSearch : (quer.search || "");
+      const searchParam = currentSearch ? `&search=${encodeURIComponent(currentSearch)}` : "";
       const response = await axios.get(
-        `${process.env.REACT_APP_BASE_URL}GetCashbookList?page=${page}`
+        `${process.env.REACT_APP_BASE_URL}GetCashbookList?page=${pageNum}${searchParam}`
       );
       const rows = (response.data.data || []).map(mapCashbookRow);
       setData(rows);
@@ -365,34 +368,23 @@ export default function Cashbook() {
     setQuer({ ...quer, [name]: value });
   };
   const handlecjh = async () => {
-    console.log(quer);
-    if (!quer) {
-    }
     try {
       setLoader(true);
-      const permission = await axios.post(
-        `${process.env.REACT_APP_BASE_URL}CheckPermission`,
-        {
-          staff_id: userid,
-          route_url: "/Admin/sageinvoice",
-          user_type: usertype,
-        }
+      setCurrentPage(1);
+      const searchValue = (quer.search || "").trim();
+      const response = await axios.get(
+        `${process.env.REACT_APP_BASE_URL}GetCashbookList?page=1&search=${encodeURIComponent(searchValue)}`
       );
-      if (permission.data.success) {
-        const response = await axios.get(
-          `${process.env.REACT_APP_BASE_URL}GetCashbookList?search=${quer.search}`
-        );
-        setQuer({ search: "" });
-        const rows = (response.data.data || []).map(mapCashbookRow);
-        setData(rows);
-        setTotalPages(response.data.pagination.totalPages);
-        fetchOrdersForCustomers(rows);
-        fetchInvoicesForSuppliers(rows);
-      } else {
-        toast.error("Access Denied");
+      const rows = (response.data.data || []).map(mapCashbookRow);
+      setData(rows);
+      setTotalPages(response.data.pagination?.totalPages || 1);
+      if (rows.length === 0) {
+        toast.error("No Data Found");
       }
+      fetchOrdersForCustomers(rows);
+      fetchInvoicesForSuppliers(rows);
     } catch (error) {
-      toast.error("Error fetching data.");
+      toast.error(error?.response?.data?.message || "Error fetching data.");
     } finally {
       setLoader(false);
     }
@@ -796,14 +788,55 @@ export default function Cashbook() {
                   Reciept Report
                 </button>
                 <div className="d-flex align-items-center searchManageFre">
-                  <input
-                    className="py-1 rounded ps-1 mx-2"
-                    type="text"
-                    name="search"
-                    onChange={handlelearch}
-                    placeholder="Search"
-                    style={{ height: "38px" }}
-                  />
+                  <div className="position-relative d-inline-block mx-2">
+                    <input
+                      className="py-1 rounded ps-2 pe-4"
+                      type="text"
+                      name="search"
+                      value={quer.search || ""}
+                      onChange={handlelearch}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          handlecjh();
+                        }
+                      }}
+                      placeholder="Search..."
+                      style={{ height: "38px" }}
+                    />
+                    {quer.search && (
+                      <span
+                        role="button"
+                        className="action-icon position-absolute"
+                        style={{
+                          right: "10px",
+                          top: "50%",
+                          transform: "translateY(-50%)",
+                          background: "transparent",
+                          backgroundColor: "transparent",
+                          border: "none",
+                          color: "#64748b",
+                          cursor: "pointer",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          padding: "2px",
+                          lineHeight: 1,
+                          zIndex: 2,
+                        }}
+                        onMouseEnter={(e) => (e.currentTarget.style.color = "#ef4444")}
+                        onMouseLeave={(e) => (e.currentTarget.style.color = "#64748b")}
+                        onClick={() => {
+                          setQuer({ search: "" });
+                          setCurrentPage(1);
+                          getCashbookList(1, "");
+                        }}
+                        title="Clear search"
+                        aria-label="Clear search"
+                      >
+                        <FiX size={15} style={{ strokeWidth: 2.5 }} />
+                      </span>
+                    )}
+                  </div>
                   <button className="btn btn-secondary" style={{ height: "38px" }} onClick={handlecjh}>
                     Search
                   </button>

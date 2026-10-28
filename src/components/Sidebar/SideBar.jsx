@@ -472,7 +472,7 @@ const userControlRoutes = {
     },
   ],
 };
-const SideBar = ({ children }) => {
+const SideBar = ({ children, isMobileDrawer = false, onCloseMobile }) => {
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(true);
   const [openDropdown, setOpenDropdown] = useState(null);
@@ -489,39 +489,254 @@ const SideBar = ({ children }) => {
   if (usertype === "1") {
     filteredRoutes.push(userControlRoutes);
   }
+
   useEffect(() => {
+    if (isMobileDrawer) return;
     const savedState = localStorage.getItem("sidebarOpen");
     if (savedState !== null) {
       setIsOpen(savedState === "true");
     }
-  }, []);
+  }, [isMobileDrawer]);
+
   useEffect(() => {
+    if (isMobileDrawer) return;
     localStorage.setItem("sidebarOpen", isOpen);
     if (!isOpen) {
       setOpenDropdown(null);
       setOpenSubDropdown({});
     }
-  }, [isOpen]);
+  }, [isOpen, isMobileDrawer]);
+
   const toggle = () => setIsOpen(!isOpen);
+
+  // When in mobile drawer, effectively always open so all labels and submenus show
+  const effectiveIsOpen = isMobileDrawer ? true : isOpen;
+
+  const handleNavClick = () => {
+    if (isMobileDrawer && onCloseMobile) {
+      onCloseMobile();
+    }
+  };
+
   const showAnimation = {
     hidden: {
       width: 0,
       opacity: 0,
       transition: {
-        duration: 0.5,
+        duration: 0.3,
       },
     },
     show: {
       opacity: 1,
       width: "auto",
       transition: {
-        duration: 0.5,
+        duration: 0.3,
       },
     },
   };
+
   const handleDropdownToggle = (index) => {
     setOpenDropdown((prevIndex) => (prevIndex === index ? null : index));
   };
+
+  const renderRoutes = () => (
+    filteredRoutes.map((route, index) => {
+      if (route.subRoutes) {
+        return (
+          <div key={index}>
+            <div
+              className="link dropdown-header"
+              style={{ cursor: "pointer" }}
+              onClick={() => handleDropdownToggle(index)}
+            >
+              <div className="icon ">{route.icon}</div>
+              <AnimatePresence>
+                {effectiveIsOpen && (
+                  <motion.div
+                    variants={showAnimation}
+                    initial="hidden"
+                    animate="show"
+                    exit="hidden"
+                    className="link_text d-flex justify-content-between align-items-center"
+                  >
+                    <span>{route.name}</span>
+                    {openDropdown === index ? (
+                      <ExpandLessIcon />
+                    ) : (
+                      <ExpandMoreIcon />
+                    )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+            {openDropdown === index && (
+              <motion.div
+                initial={{ height: 0 }}
+                animate={{ height: "auto" }}
+                exit={{ height: 0 }}
+                className="sub_routes"
+              >
+                {route.subRoutes.map((subRoute, subIndex) => {
+                  if (subRoute.subRoutes) {
+                    const isSubOpen = !!openSubDropdown[subRoute.name];
+                    return (
+                      <div key={subIndex} className="nested-sub-route-container">
+                        <div
+                          className="link dropdown-header ps-2"
+                          style={{ cursor: "pointer" }}
+                          onClick={() => setOpenSubDropdown(prev => ({ ...prev, [subRoute.name]: !prev[subRoute.name] }))}
+                        >
+                          <div className="icon ms-3">{subRoute.icon}</div>
+                          {effectiveIsOpen && (
+                            <div className="link_text1 d-flex justify-content-between align-items-center flex-grow-1 pe-2 ms-2">
+                              <span style={{ fontSize: "14px" }}>{subRoute.name}</span>
+                              {isSubOpen ? <ExpandLessIcon style={{ fontSize: "16px" }} /> : <ExpandMoreIcon style={{ fontSize: "16px" }} />}
+                            </div>
+                          )}
+                        </div>
+                        {isSubOpen && effectiveIsOpen && (
+                          <div className="nested-sub-routes">
+                            {subRoute.subRoutes.map((nestedRoute, nestedIndex) => (
+                              <NavLink
+                                to={nestedRoute.path}
+                                key={nestedIndex}
+                                className={({ isActive }) =>
+                                  isActive ? "link active" : "link"
+                                }
+                                style={{ cursor: "pointer" }}
+                                onClick={handleNavClick}
+                              >
+                                <div className="icon ms-4">{nestedRoute.icon}</div>
+                                {effectiveIsOpen && (
+                                  <div className="link_text1 ms-2" style={{ fontSize: "13px" }}>{nestedRoute.name}</div>
+                                )}
+                              </NavLink>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  }
+                  return (
+                    <NavLink
+                      to={subRoute.path}
+                      key={subIndex}
+                      className={({ isActive }) =>
+                        isActive ? "link active" : "link"
+                      }
+                      style={{ cursor: "pointer" }}
+                      onClick={handleNavClick}
+                    >
+                      <div className="icon ms-4">{subRoute.icon}</div>
+                      {effectiveIsOpen && (
+                        <div className="link_text1 ">{subRoute.name}</div>
+                      )}
+                    </NavLink>
+                  );
+                })}
+              </motion.div>
+            )}
+          </div>
+        );
+      }
+      return (
+        <NavLink
+          to={route.path}
+          key={index}
+          className={({ isActive }) =>
+            isActive ? "link active" : "link"
+          }
+          onClick={handleNavClick}
+        >
+          <div className="icon">{route.icon}</div>
+          <AnimatePresence>
+            {effectiveIsOpen && (
+              <motion.div
+                variants={showAnimation}
+                initial="hidden"
+                animate="show"
+                exit="hidden"
+                className="link_text"
+              >
+                {route.name}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </NavLink>
+      );
+    })
+  );
+
+  if (isMobileDrawer) {
+    return (
+      <div className="sidebar is-mobile-drawer" style={{ width: "270px" }}>
+        <div className="top_section" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 16px" }}>
+          <div className="logo">
+            <img
+              src={whiteLogoNew}
+              alt="Logo"
+              style={{ width: "135px" }}
+            />
+          </div>
+          {onCloseMobile && (
+            <button
+              type="button"
+              className="mobDrawerCloseBtn"
+              onClick={onCloseMobile}
+              aria-label="Close menu"
+              style={{
+                background: "rgba(255, 255, 255, 0.15)",
+                border: "none",
+                borderRadius: "50%",
+                width: "32px",
+                height: "32px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                color: "#ffffff",
+                cursor: "pointer",
+                padding: 0
+              }}
+            >
+              <i className="fa fa-times" style={{ fontSize: "16px" }} aria-hidden="true"></i>
+            </button>
+          )}
+        </div>
+        <div className="text-center mt-2">
+          <div>
+            <button
+              className="search"
+              style={{
+                cursor: "pointer",
+                padding: "10px 20px",
+                borderRadius: "8px",
+                width: "90%",
+                margin: "10px auto",
+                display: "flex",
+                justifyContent: "center",
+                alignItems: "center"
+              }}
+              onClick={() => {
+                handleNavClick();
+                navigate("/Admin/Addfreight");
+              }}
+            >
+              <span>
+                <ControlPointRoundedIcon />
+              </span>
+              <p className="addF mb-0 ms-2" style={{ cursor: "pointer" }}>
+                Add Freight
+              </p>
+            </button>
+          </div>
+        </div>
+        <section className="routes">
+          {renderRoutes()}
+        </section>
+      </div>
+    );
+  }
+
   return (
     <div className="main-container sideBarpageMain">
       <div style={{ overflow: "hidden" }}>
@@ -587,7 +802,7 @@ const SideBar = ({ children }) => {
                     <ControlPointRoundedIcon />
                   </span>
                   {isOpen && (
-                    <p className="addF" style={{ cursor: "pointer" }}>
+                    <p className="addF mb-0 ms-2" style={{ cursor: "pointer" }}>
                       Add Freight
                     </p>
                   )}
@@ -596,125 +811,7 @@ const SideBar = ({ children }) => {
             </div>
           </div>
           <section className="routes">
-            {filteredRoutes.map((route, index) => {
-              if (route.subRoutes) {
-                return (
-                  <div key={index}>
-                    <div
-                      className="link dropdown-header"
-                      style={{ cursor: "pointer" }}
-                      onClick={() => handleDropdownToggle(index)}>
-                      <div className="icon ">{route.icon}</div>
-                      <AnimatePresence>
-                        {isOpen && (
-                          <motion.div
-                            variants={showAnimation}
-                            initial="hidden"
-                            animate="show"
-                            exit="hidden"
-                            className="link_text d-flex justify-content-between align-items-center">
-                            <span>{route.name}</span>
-                            {openDropdown === index ? (
-                              <ExpandLessIcon />
-                            ) : (
-                              <ExpandMoreIcon />
-                            )}
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </div>
-                    {openDropdown === index && (
-                      <motion.div
-                        initial={{ height: 0 }}
-                        animate={{ height: "auto" }}
-                        exit={{ height: 0 }}
-                        className="sub_routes">
-                        {route.subRoutes.map((subRoute, subIndex) => {
-                          if (subRoute.subRoutes) {
-                            const isSubOpen = !!openSubDropdown[subRoute.name];
-                            return (
-                              <div key={subIndex} className="nested-sub-route-container">
-                                <div
-                                  className="link dropdown-header ps-2"
-                                  style={{ cursor: "pointer" }}
-                                  onClick={() => setOpenSubDropdown(prev => ({ ...prev, [subRoute.name]: !prev[subRoute.name] }))}
-                                >
-                                  <div className="icon ms-3">{subRoute.icon}</div>
-                                  {isOpen && (
-                                    <div className="link_text1 d-flex justify-content-between align-items-center flex-grow-1 pe-2 ms-2">
-                                      <span style={{ fontSize: "14px" }}>{subRoute.name}</span>
-                                      {isSubOpen ? <ExpandLessIcon style={{ fontSize: "16px" }} /> : <ExpandMoreIcon style={{ fontSize: "16px" }} />}
-                                    </div>
-                                  )}
-                                </div>
-                                {isSubOpen && isOpen && (
-                                  <div className="nested-sub-routes">
-                                    {subRoute.subRoutes.map((nestedRoute, nestedIndex) => (
-                                      <NavLink
-                                        to={nestedRoute.path}
-                                        key={nestedIndex}
-                                        className={({ isActive }) =>
-                                          isActive ? "link active" : "link"
-                                        }
-                                        style={{ cursor: "pointer" }}
-                                      >
-                                        <div className="icon ms-4">{nestedRoute.icon}</div>
-                                        {isOpen && (
-                                          <div className="link_text1 ms-2" style={{ fontSize: "13px" }}>{nestedRoute.name}</div>
-                                        )}
-                                      </NavLink>
-                                    ))}
-                                  </div>
-                                )}
-                              </div>
-                            );
-                          }
-                          return (
-                            <NavLink
-                              to={subRoute.path}
-                              key={subIndex}
-                              className={({ isActive }) =>
-                                isActive ? "link active" : "link"
-                              }
-                              style={{ cursor: "pointer" }}
-                            >
-                              <div className="icon ms-4">{subRoute.icon}</div>
-                              {isOpen && (
-                                <div className="link_text1 ">{subRoute.name}</div>
-                              )}
-                            </NavLink>
-                          );
-                        })}
-                      </motion.div>
-                    )}
-                  </div>
-                );
-              }
-              return (
-                <NavLink
-                  to={route.path}
-                  key={index}
-                  className={({ isActive }) =>
-                    isActive ? "link active" : "link"
-                  }
-                >
-                  <div className="icon">{route.icon}</div>
-                  <AnimatePresence>
-                    {isOpen && (
-                      <motion.div
-                        variants={showAnimation}
-                        initial="hidden"
-                        animate="show"
-                        exit="hidden"
-                        className="link_text"
-                      >
-                        {route.name}
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </NavLink>
-              );
-            })}
+            {renderRoutes()}
           </section>
         </motion.div>
 

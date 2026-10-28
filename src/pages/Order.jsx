@@ -52,6 +52,90 @@ const getTodayDateString = () => {
 };
 const pageSize = 10;
 
+const getQuoteStatusLabel = (item = {}) => {
+  const raw = item?.["Quote status"] ?? item?.["Quote Status"] ?? item?.["Freight Quote status"] ?? item?.quote_status ?? item?.quote_tracking_status ?? "Accepted";
+  if (raw === undefined || raw === null || raw === "") return "Accepted";
+  const s = String(raw).trim().toLowerCase();
+  if (s === "1" || s === "accepted" || s === "accept") return "Accepted";
+  if (s === "4" || s === "estimated" || s === "estimate") return "Estimated";
+  if (s === "2" || s === "declined" || s === "decline" || s === "rejected" || s === "reject") return "Declined";
+  if (s === "0" || s === "pending") return "Pending";
+  if (s === "negotiation") return "Negotiation";
+  if (s === "draft") return "Draft";
+  if (s === "expired") return "Expired";
+  return String(raw).charAt(0).toUpperCase() + String(raw).slice(1);
+};
+
+const getTrackStatusBadgeStyle = (status) => {
+  switch (status?.toLowerCase()) {
+    case "draft":
+      return {
+        backgroundColor: "#f1f3f5",
+        color: "#495057",
+        border: "1px solid #ced4da",
+      };
+    case "pending":
+      return {
+        backgroundColor: "#fff8e6",
+        color: "#b7791f",
+        border: "1px solid #fbd38d",
+      };
+    case "negotiation":
+      return {
+        backgroundColor: "#ebf8ff",
+        color: "#2b6cb0",
+        border: "1px solid #bee3f8",
+      };
+    case "accepted":
+    case "approved":
+      return {
+        backgroundColor: "#f0fff4",
+        color: "#276749",
+        border: "1px solid #9ae6b4",
+      };
+    case "rejected":
+    case "declined":
+      return {
+        backgroundColor: "#fff5f5",
+        color: "#c53030",
+        border: "1px solid #feb2b2",
+      };
+    case "expired":
+      return {
+        backgroundColor: "#edf2f7",
+        color: "#718096",
+        border: "1px solid #e2e8f0",
+      };
+    default:
+      return {
+        backgroundColor: "#f1f3f5",
+        color: "#495057",
+        border: "1px solid #ced4da",
+      };
+  }
+};
+
+const getTrackStatusDotColor = (status) => {
+  switch (status?.toLowerCase()) {
+    case "draft":
+      return "#6c757d";
+    case "pending":
+      return "#dd6b20";
+    case "negotiation":
+      return "#3182ce";
+    case "accepted":
+    case "approved":
+      return "#38a169";
+    case "rejected":
+    case "declined":
+      return "#e53e3e";
+    case "expired":
+      return "#718096";
+    default:
+      return "#6c757d";
+  }
+};
+
 export default function Order() {
   const navigate = useNavigate();
   const userid = JSON.parse(localStorage.getItem("data123") || "{}")?.id;
@@ -547,6 +631,8 @@ export default function Order() {
     return (
       item?.client_name?.toLowerCase()?.includes(searchQuery?.toLowerCase()) ||
       item?.track_status?.toLowerCase()?.includes(searchQuery?.toLowerCase()) ||
+      (item?.["Quote status"] && String(item["Quote status"]).toLowerCase().includes(searchQuery?.toLowerCase())) ||
+      (item?.quote_status && String(item.quote_status).toLowerCase().includes(searchQuery?.toLowerCase())) ||
       item?.product_desc?.toLowerCase()?.includes(searchQuery?.toLowerCase()) ||
       item?.order_number?.toLowerCase()?.includes(searchQuery?.toLowerCase()) ||
       item?.collection_from_name
@@ -1433,6 +1519,7 @@ export default function Order() {
                             pagenation.data.length > 0 &&
                             pagenation.data.map((item, index) => {
                               console.log(item);
+                              const quoteStatusText = getQuoteStatusLabel(item);
                               return (
                                 <tr key={index}>
                                   <td className="list_bd">
@@ -1682,7 +1769,39 @@ export default function Order() {
                                           </label>
                                         </div>
                                       </div>
-                                      <div className="col-lg-5"></div>
+                                      <div className="col-lg-5">
+                                        <div className="d-flex align-items-center gap-1">
+                                          <span
+                                            className="text-secondary small me-1"
+                                            style={{ fontSize: "12px", fontWeight: "600" }}
+                                          >
+                                            Freight Quote status:
+                                          </span>
+                                          <span
+                                            style={{
+                                              padding: "3px 10px",
+                                              borderRadius: "12px",
+                                              fontSize: "12px",
+                                              fontWeight: "600",
+                                              display: "inline-flex",
+                                              alignItems: "center",
+                                              gap: "5px",
+                                              ...getTrackStatusBadgeStyle(quoteStatusText),
+                                            }}
+                                          >
+                                            <span
+                                              style={{
+                                                width: "6px",
+                                                height: "6px",
+                                                borderRadius: "50%",
+                                                backgroundColor: getTrackStatusDotColor(quoteStatusText),
+                                                display: "inline-block",
+                                              }}
+                                            />
+                                            {quoteStatusText}
+                                          </span>
+                                        </div>
+                                      </div>
                                       <div className="col-lg-2">
                                         <p> {item.sales_representative_name}</p>
                                       </div>

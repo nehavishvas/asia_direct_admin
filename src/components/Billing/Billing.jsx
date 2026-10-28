@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import Select from "react-select";
 import { Modal, Box } from "@mui/material";
 import CustomPagination from "../common/CustomPagination";
+import { FiX } from "react-icons/fi";
 
 const SearchableDropdown = ({ value, options, onChange, placeholder }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -154,12 +155,14 @@ export default function BillingTable() {
     checkPermission();
   }, []);
 
-  const getTableData = async (page) => {
+  const getTableData = async (page, customSearch) => {
     setLoader(true);
     try {
+      const pageNum = page == undefined ? currentPage : page;
+      const currentSearch = customSearch !== undefined ? customSearch : (searchdata.search || "");
+      const searchParam = currentSearch ? `&search=${encodeURIComponent(currentSearch)}` : "";
       const response = await axios.get(
-        `${process.env.REACT_APP_BASE_URL}OrderInvoiceList?page=${page == undefined ? currentPage : page
-        }`
+        `${process.env.REACT_APP_BASE_URL}OrderInvoiceList?page=${pageNum}${searchParam}`
       );
       const data = response.data.data || [];
       console.log(response.data);
@@ -302,9 +305,11 @@ export default function BillingTable() {
 
   const hadleclick = async () => {
     setLoader(true);
+    setCurrentPage(1);
     try {
+      const searchValue = (searchdata.search || "").trim();
       const response = await axios.get(
-        `${process.env.REACT_APP_BASE_URL}OrderInvoiceList?search=${searchdata.search}`
+        `${process.env.REACT_APP_BASE_URL}OrderInvoiceList?page=1&search=${encodeURIComponent(searchValue)}`
       );
 
       const data = response.data.data || [];
@@ -380,13 +385,55 @@ export default function BillingTable() {
                     Customer Balance
                   </button>
                 </div>
-                <div className="d-flex searchManageFre">
-                  <input
-                    name="search"
-                    placeholder="search..."
-                    className="px-2 rounded"
-                    onChange={handlechnage}
-                  ></input>
+                <div className="d-flex searchManageFre align-items-center">
+                  <div className="position-relative d-inline-block">
+                    <input
+                      name="search"
+                      placeholder="search..."
+                      className="px-2 rounded"
+                      value={searchdata.search || ""}
+                      onChange={handlechnage}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          hadleclick();
+                        }
+                      }}
+                      style={{ paddingRight: searchdata.search ? "26px" : "8px" }}
+                    />
+                    {searchdata.search && (
+                      <span
+                        role="button"
+                        className="action-icon position-absolute"
+                        style={{
+                          right: "10px",
+                          top: "50%",
+                          transform: "translateY(-50%)",
+                          background: "transparent",
+                          backgroundColor: "transparent",
+                          border: "none",
+                          color: "#64748b",
+                          cursor: "pointer",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          padding: "2px",
+                          lineHeight: 1,
+                          zIndex: 2,
+                        }}
+                        onMouseEnter={(e) => (e.currentTarget.style.color = "#ef4444")}
+                        onMouseLeave={(e) => (e.currentTarget.style.color = "#64748b")}
+                        onClick={() => {
+                          setSearchdata({ search: "" });
+                          setCurrentPage(1);
+                          getTableData(1, "");
+                        }}
+                        title="Clear search"
+                        aria-label="Clear search"
+                      >
+                        <FiX size={15} style={{ strokeWidth: 2.5 }} />
+                      </span>
+                    )}
+                  </div>
                   <button className="mx-2 btn btn-secondary" onClick={hadleclick}>
                     search
                   </button>

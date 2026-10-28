@@ -573,23 +573,7 @@ const FreightAdminByCustomerReport = () => {
                                                                                 </tr>
                                                                             )}
 
-                                                                            {/* Invoice Total Row */}
-                                                                            <tr className="invoice-total-row">
-                                                                                <td colSpan="5" className="text-start fw-bold">
-                                                                                    Total:&nbsp;&nbsp;&nbsp;{invoice.reference || invoice.reference_no}
-                                                                                </td>
-                                                                                <td className="text-end fw-bold invoice-total-border">
-                                                                                    {invoice.dimension_display || invoice.diamension_display || (invoice.dimension !== undefined && invoice.dimension !== null && invoice.dimension !== "" ? formatDims(invoice.dimension) : (invoice.diamension !== undefined && invoice.diamension !== null && invoice.diamension !== "" ? formatDims(invoice.diamension) : ""))}
-                                                                                </td>
-                                                                                <td className="text-end fw-bold invoice-total-border">
-                                                                                    {invoice.weight_display || (invoice.weight !== undefined && invoice.weight !== null && invoice.weight !== "" ? formatWeight(invoice.weight) : "")}
-                                                                                </td>
-                                                                            </tr>
-
-                                                                            {/* Spacer between invoices */}
-                                                                            <tr className="spacer-row">
-                                                                                <td colSpan="7"></td>
-                                                                            </tr>
+                                                                            
                                                                         </React.Fragment>
                                                                     ))
                                                                 ) : (
@@ -605,19 +589,6 @@ const FreightAdminByCustomerReport = () => {
                                                         <tr>
                                                             <td colSpan="7" className="text-center text-muted py-4">
                                                                 No data available for the selected filters.
-                                                            </td>
-                                                        </tr>
-                                                    )}
-                                                    {grandTotal && customers.length > 0 && (
-                                                        <tr className="grand-total-row" style={{ borderTop: "2px solid #000" }}>
-                                                            <td colSpan="5" className="text-start fw-bold" style={{ fontSize: "11px", paddingTop: "8px", paddingBottom: "8px" }}>
-                                                                Grand Total:
-                                                            </td>
-                                                            <td className="text-end fw-bold" style={{ fontSize: "11px", paddingTop: "8px", paddingBottom: "8px", borderTop: "2px solid #000" }}>
-                                                                {grandTotal.total_dimension_display || grandTotal.dimension_display || grandTotal.diamension_display || (grandTotal.total_dimension !== undefined ? formatDims(grandTotal.total_dimension) : (grandTotal.dimension !== undefined ? formatDims(grandTotal.dimension) : ""))}
-                                                            </td>
-                                                            <td className="text-end fw-bold" style={{ fontSize: "11px", paddingTop: "8px", paddingBottom: "8px", borderTop: "2px solid #000" }}>
-                                                                {grandTotal.total_weight_display || grandTotal.weight_display || (grandTotal.total_weight !== undefined ? formatWeight(grandTotal.total_weight) : (grandTotal.weight !== undefined ? formatWeight(grandTotal.weight) : ""))}
                                                             </td>
                                                         </tr>
                                                     )}
@@ -757,15 +728,7 @@ const FreightAdminByCustomerReport = () => {
                     padding: 3px 8px;
                     border: none;
                 }
-                .custom-sales-report-table tbody tr.invoice-total-row td {
-                    font-size: 11px;
-                    color: #000;
-                    padding: 4px 8px;
-                    border: none;
-                }
-                .custom-sales-report-table tbody tr.invoice-total-row td.invoice-total-border {
-                    border-top: 1px solid #777;
-                }
+                
                 .custom-sales-report-table tbody tr.customer-total-row td {
                     font-size: 11px;
                     color: #000;

@@ -40,8 +40,20 @@ const getTodayDateString = () => {
 };
 
 export default function MAnageshipments() {
-  const userid = JSON.parse(localStorage.getItem("data123"))?.id;
-  const usertype = JSON.parse(localStorage.getItem("data123"))?.user_type;
+  const getLoggedInUser = () => {
+    try {
+      const u = JSON.parse(localStorage.getItem("data123") || "{}");
+      return {
+        id: u?.id ?? u?.staff_id ?? u?.user_id ?? "",
+        user_type: u?.user_type ?? "",
+      };
+    } catch (e) {
+      return { id: "", user_type: "" };
+    }
+  };
+  const loggedUser = getLoggedInUser();
+  const userid = loggedUser.id;
+  const usertype = loggedUser.user_type;
   const [hasPermission, setHasPermission] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [data, setData] = useState([]);
@@ -133,6 +145,7 @@ export default function MAnageshipments() {
       setHasPermission(false);
     }
   }, [userid, usertype]);
+
   const handleSave = () => {
     console.log("Uploaded Documents:", selectedDocs);
     selectedDocs.forEach((doc) => {
@@ -143,6 +156,7 @@ export default function MAnageshipments() {
     });
     handleClose();
   };
+
   const getwarehouse = (page = 1, search = "", status = "active") => {
     setLoader(true);
     const payload = {
@@ -163,9 +177,11 @@ export default function MAnageshipments() {
         console.log(error?.response?.data?.message);
       });
   };
+
   const closeModal = () => {
     setIsModalOpen(false);
   };
+
   const totalPage = Math.ceil(
     (pagenatedData?.total || 0) / (pagenatedData?.limit || 1),
   );
@@ -179,7 +195,6 @@ export default function MAnageshipments() {
       toast.error("Start Date cannot be after End Date.");
       return;
     }
-
     try {
       setExportLoader(true);
       const payload = {
@@ -251,11 +266,13 @@ export default function MAnageshipments() {
       }
     }
   };
+
   const handleOpenStatusModal = (item) => {
     setSelectedShipment(item);
     setShipmentStatus(item.status || "");
     setStatusModal(true);
   };
+
   const DuplicateOrder = (id) => {
     navigate("/Admin/addshipment", { state: { duplicateId: id } });
   };
@@ -340,6 +357,7 @@ export default function MAnageshipments() {
   //       console.log(error?.response?.data?.message);
   //     });
   // };
+  
   const openModal2 = (id) => {
     setShipmentID(id);
     const postshipmentpost = {
@@ -351,7 +369,12 @@ export default function MAnageshipments() {
         postshipmentpost,
       )
       .then((response) => {
-        setInputdata(response.data.shipment);
+        const shipmentData = response.data.shipment || {};
+        const fromList = data.find((item) => item.id === id);
+        if (fromList?.added_by_name && !shipmentData.added_by_name) {
+          shipmentData.added_by_name = fromList.added_by_name;
+        }
+        setInputdata(shipmentData);
         setTindexdata(response.data.details);
         setTindexdClearance(response.data.clearance);
         console.log(response.data.details);
@@ -419,6 +442,8 @@ export default function MAnageshipments() {
         formdata.append("des_country_id", inputdata.des_country_id);
         formdata.append("origin_country_id", inputdata.origin_country_id);
         formdata.append("documentName", inputdata.documentName);
+        const currentActiveUserId = getLoggedInUser().id || userid || "";
+        formdata.append("added_by", currentActiveUserId);
         selectedDocs.forEach((doc) => {
           console.log("Doc Type:", doc.name);
           doc.files.forEach((file) => {
@@ -829,7 +854,19 @@ export default function MAnageshipments() {
                       return (
                         <>
                           <tr key={index}>
-                            <td>{item.waybill} </td>
+                            <td>
+                              <p className="mb-0 fw-semibold" style={{ color: "#1b2245" }}>
+                                {item.waybill}
+                              </p>
+                              {item.added_by_name && (
+                                <small
+                                  className="text-muted d-block mt-1"
+                                  style={{ fontSize: "11px", whiteSpace: "nowrap" }}
+                                >
+                                  Added by: <span className="fw-semibold text-dark">{item.added_by_name}</span>
+                                </small>
+                              )}
+                            </td>
                             <td>
                               <p>{item.vessel}</p>
                               <p>{item.freight}</p>
@@ -1201,9 +1238,14 @@ export default function MAnageshipments() {
               }}
             >
               <div className="row">
-                <div className="d-flex justify-content-between">
-                  <h5 className=" fw-bold fs-5 mb-3">
+                <div className="d-flex justify-content-between align-items-center mb-3">
+                  <h5 className="fw-bold fs-5 mb-0">
                     Update Shipment Detail / Form
+                    {inputdata?.added_by_name && (
+                      <span className="badge bg-light text-dark border ms-2 fw-normal" style={{ fontSize: "12px" }}>
+                        Added by: <strong>{inputdata.added_by_name}</strong>
+                      </span>
+                    )}
                   </h5>
                   <div style={{ cursor: "pointer" }}>
                     <ClearIcon onClick={closeModal2} style={{ color: "red", background: "#eeee" }} />
