@@ -171,7 +171,7 @@ const Uniovwersalpage = lazy(() => import("./components/Uniovwersalpage"));
 export default function App() {
   const [text, setText] = useState("");
   const [permission, setPermission] = useState("");
-  console.log("22-10-26", "17:56PM");
+  console.log("25-11-26", "17:49 PM");
 
   useEffect(() => {
     const handleDropdownClick = (event) => {

@@ -797,14 +797,21 @@ const SideBar = ({ children, isMobileDrawer = false, onCloseMobile }) => {
                   navigate("/Admin/Addfreight");
                 }}
               >
+                <span>
+                  <ControlPointRoundedIcon />
+                </span>
                 <AnimatePresence>
-                  <span>
-                    <ControlPointRoundedIcon />
-                  </span>
                   {isOpen && (
-                    <p className="addF mb-0 ms-2" style={{ cursor: "pointer" }}>
+                    <motion.p
+                      key="add-freight-label"
+                      initial={{ opacity: 0, width: 0 }}
+                      animate={{ opacity: 1, width: "auto" }}
+                      exit={{ opacity: 0, width: 0 }}
+                      className="addF mb-0 ms-2"
+                      style={{ cursor: "pointer", whiteSpace: "nowrap" }}
+                    >
                       Add Freight
-                    </p>
+                    </motion.p>
                   )}
                 </AnimatePresence>
               </button>

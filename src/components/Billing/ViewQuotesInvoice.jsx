@@ -939,6 +939,8 @@ export default function ViewQuotesInvoice({ hiddenPrintItem, onPrintComplete }) 
                 <option value="USD">USD</option>
                 <option value="INR">INR</option>
                 <option value="EURO">EURO</option>
+                <option value="CNY">CNY</option>
+                <option value="RMB">RMB</option>
               </select>
             </td>
             <td>
@@ -1655,7 +1657,7 @@ export default function ViewQuotesInvoice({ hiddenPrintItem, onPrintComplete }) 
           </section>
         </div>
       </div>
-      
+
     </>
   );
 }

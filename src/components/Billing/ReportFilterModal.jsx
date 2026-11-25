@@ -99,7 +99,9 @@ const ReportFilterModal = ({ open, onClose, reportType }) => {
                     customerFrom,
                     customerTo,
                     categoryFrom,
-                    categoryTo
+                    categoryTo,
+                    exclude_zero_balance: true,
+                    use_foreign_currency: true
                 }
             });
         } else if (reportType === "quotes_by_item") {

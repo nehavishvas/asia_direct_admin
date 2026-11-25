@@ -7,7 +7,7 @@ import { Modal, Box } from "@mui/material";
 import CustomPagination from "../common/CustomPagination";
 import { FiX } from "react-icons/fi";
 
-const SearchableDropdown = ({ value, options, onChange, placeholder }) => {
+const SearchableDropdown = ({ value, options = [], onChange, placeholder }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState("");
   const wrapperRef = React.useRef(null);
@@ -16,24 +16,41 @@ const SearchableDropdown = ({ value, options, onChange, placeholder }) => {
     function handleClickOutside(event) {
       if (wrapperRef.current && !wrapperRef.current.contains(event.target)) {
         setIsOpen(false);
+        const safeOpts = Array.isArray(options) ? options : [];
+        const currentOption = safeOpts.find((opt) => String(opt?.id) === String(value));
+        if (currentOption) {
+          setSearch(String(currentOption.document_number ?? ""));
+        } else if (!value || value === "Select") {
+          setSearch("");
+        }
       }
     }
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+  }, [value, options]);
 
   React.useEffect(() => {
-    const currentOption = options.find((opt) => String(opt.id) === String(value));
+    const safeOpts = Array.isArray(options) ? options : [];
+    if (!value || value === "Select") {
+      setSearch("");
+      return;
+    }
+    const currentOption = safeOpts.find((opt) => String(opt?.id) === String(value));
     if (currentOption) {
-      setSearch(currentOption.document_number);
+      setSearch(String(currentOption.document_number ?? ""));
     } else {
-      setSearch(value === "Select" ? "" : value || "");
+      // If currentOption is not yet in options (e.g. while dropdown data is fetching),
+      // ensure search remains a safe string and does not become a raw numeric ID.
+      setSearch((prev) => (typeof prev === "string" ? prev : ""));
     }
   }, [value, options]);
 
-  const filteredOptions = options.filter((opt) =>
-    opt.document_number.toLowerCase().includes(search.toLowerCase())
-  );
+  const safeOptions = Array.isArray(options) ? options : [];
+  const searchStr = String(search ?? "").trim().toLowerCase();
+  const filteredOptions = safeOptions.filter((opt) => {
+    const docNum = String(opt?.document_number ?? "").toLowerCase();
+    return docNum.includes(searchStr);
+  });
 
   return (
     <div ref={wrapperRef} style={{ position: "relative", minWidth: "120px" }}>
@@ -42,11 +59,12 @@ const SearchableDropdown = ({ value, options, onChange, placeholder }) => {
         className="form-control"
         placeholder={placeholder}
         style={{ height: "30px", padding: "0 6px", fontSize: "14px", width: "100%" }}
-        value={search}
+        value={String(search ?? "")}
         onChange={(e) => {
-          setSearch(e.target.value);
+          const val = e.target.value;
+          setSearch(val);
           setIsOpen(true);
-          if (e.target.value === "") {
+          if (val === "") {
             onChange("");
           }
         }}
@@ -74,18 +92,18 @@ const SearchableDropdown = ({ value, options, onChange, placeholder }) => {
           {filteredOptions.length > 0 ? (
             filteredOptions.map((opt, idx) => (
               <li
-                key={idx}
+                key={opt?.id ?? idx}
                 style={{ padding: "6px 12px", cursor: "pointer", fontSize: "14px" }}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
-                  setSearch(opt.document_number);
+                  setSearch(String(opt?.document_number ?? ""));
                   setIsOpen(false);
-                  onChange(opt.id);
+                  onChange(opt?.id);
                 }}
                 onMouseEnter={(e) => (e.target.style.backgroundColor = "#f8f9fa")}
                 onMouseLeave={(e) => (e.target.style.backgroundColor = "transparent")}
               >
-                {opt.document_number}
+                {opt?.document_number ?? ""}
               </li>
             ))
           ) : (
@@ -287,14 +305,23 @@ export default function BillingTable() {
     handleInvoiceSelection(item, updatedInvoice, rowKey);
   };
 
-  const getAvailableOptions = (item) => {
-    const selectedSageInvoiceIds = Object.values(selectedInvoices).map(
-      (invoice) => invoice.sage_invoice_id
-    );
-    return (
-      dropdownData[item.order_ID]?.filter(
-        (option) => !selectedSageInvoiceIds.includes(option.id)
-      ) || []
+  const getAvailableOptions = (item, index) => {
+    const rowKey = item.invoice_id !== null ? item.invoice_id : `temp-${index}`;
+    const currentRowSageId =
+      selectedInvoices[rowKey]?.sage_invoice_id !== undefined
+        ? selectedInvoices[rowKey].sage_invoice_id
+        : item.sage_invoice_id;
+
+    const otherSelectedSageInvoiceIds = Object.entries(selectedInvoices)
+      .filter(([key]) => key !== String(rowKey))
+      .map(([, invoice]) => invoice?.sage_invoice_id)
+      .filter((id) => id !== undefined && id !== null && id !== "" && id !== "Select");
+
+    const orderOptions = dropdownData[item.order_ID] || [];
+    return orderOptions.filter(
+      (option) =>
+        String(option.id) === String(currentRowSageId) ||
+        !otherSelectedSageInvoiceIds.some((id) => String(id) === String(option.id))
     );
   };
 
@@ -486,9 +513,9 @@ export default function BillingTable() {
                             <td>
                               <select
                                 value={
-                                  selectedInvoices[rowKey]?.transaction !== undefined
+                                  (selectedInvoices[rowKey]?.transaction !== undefined
                                     ? selectedInvoices[rowKey].transaction
-                                    : item.transaction
+                                    : item.transaction) ?? "Select"
                                 }
                                 onChange={(e) =>
                                   handleDropdownChange(
@@ -527,7 +554,7 @@ export default function BillingTable() {
 
                             <td>
                               <SearchableDropdown
-                                options={getAvailableOptions(item)}
+                                options={getAvailableOptions(item, index)}
                                 value={
                                   selectedInvoices[rowKey]?.sage_invoice_id !== undefined
                                     ? selectedInvoices[rowKey].sage_invoice_id
@@ -595,9 +622,9 @@ export default function BillingTable() {
                               ) : (
                                 <select
                                   value={
-                                    selectedInvoices[rowKey]?.invoice_currency !== undefined
+                                    (selectedInvoices[rowKey]?.invoice_currency !== undefined
                                       ? selectedInvoices[rowKey].invoice_currency
-                                      : item.invoice_currency
+                                      : item.invoice_currency) ?? "Select"
                                   }
                                   onChange={(e) =>
                                     handleDropdownChange(

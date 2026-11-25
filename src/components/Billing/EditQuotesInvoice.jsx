@@ -1006,6 +1006,8 @@ export default function EditQuotesInvoice() {
                 <option value="USD">USD</option>
                 <option value="INR">INR</option>
                 <option value="EURO">EURO</option>
+                <option value="CNY">CNY</option>
+                <option value="RMB">RMB</option>
               </select>
             </td>
             <td>
@@ -1576,6 +1578,8 @@ export default function EditQuotesInvoice() {
                                   <option value="RAND">RAND</option>
                                   <option value="EURO">EURO</option>
                                   <option value="INR">INR</option>
+                                  <option value="CNY">CNY</option>
+                                  <option value="RMB">RMB</option>
                                 </select>
                               </div>
                               <div className="d-flex justify-content-between align-items-center my-1">

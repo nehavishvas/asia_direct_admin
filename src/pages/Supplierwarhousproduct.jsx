@@ -7,6 +7,7 @@ import { FiEdit, FiTrash2 } from "react-icons/fi";
 import Swal from "sweetalert2";
 import { Box, Modal } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
+
 export default function Supplierwarhousproduct() {
   const location = useLocation();
   const info = location.state.data;
@@ -216,8 +217,8 @@ export default function Supplierwarhousproduct() {
 
                         <div className="d-flex align-items-start">
                           <div>
-                            <p className="client_para">Order Number:</p>
-                            <p className="or_para">OR000{info.order_id}</p>
+                            <p className="client_para">Warehouse Reference No:</p>
+                            <p className="or_para">{info.warehouse_order_id}</p>
 
                             <p className="client_para">Date:</p>
                             <p className="or_para">

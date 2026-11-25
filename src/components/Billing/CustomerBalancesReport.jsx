@@ -27,8 +27,22 @@ const CustomerBalancesReport = () => {
     const [runAtDate, setRunAtDate] = useState(location.state?.runAtDate || location.state?.runDate || getTodayDateString());
     const [customerFrom, setCustomerFrom] = useState(location.state?.customerFrom || "");
     const [customerTo, setCustomerTo] = useState(location.state?.customerTo || "");
-    const [style, setStyle] = useState(location.state?.style || "summary"); // summary, detailed
-    const [appliedStyle, setAppliedStyle] = useState(location.state?.style || "summary");
+    const [style, setStyle] = useState(location.state?.style || "detailed"); // summary, detailed
+    const [appliedStyle, setAppliedStyle] = useState(location.state?.style || "detailed");
+    const [excludeZeroBalance, setExcludeZeroBalance] = useState(
+        location.state?.exclude_zero_balance !== undefined
+            ? Boolean(location.state.exclude_zero_balance)
+            : location.state?.excludeZeroBalance !== undefined
+            ? Boolean(location.state.excludeZeroBalance)
+            : true
+    );
+    const [useForeignCurrency, setUseForeignCurrency] = useState(
+        location.state?.use_foreign_currency !== undefined
+            ? Boolean(location.state.use_foreign_currency)
+            : location.state?.useForeignCurrency !== undefined
+            ? Boolean(location.state.useForeignCurrency)
+            : true
+    );
 
     const [reportData, setReportData] = useState([]);
     const [clientList, setClientList] = useState([]);
@@ -93,7 +107,9 @@ const CustomerBalancesReport = () => {
         optRunAtDate = runAtDate,
         optCustomerFrom = customerFrom,
         optCustomerTo = customerTo,
-        optStyle = style
+        optStyle = style,
+        optExcludeZero = excludeZeroBalance,
+        optUseForeignCurrency = useForeignCurrency
     ) => {
         if (e) e.preventDefault();
         setLoader(true);
@@ -103,7 +119,9 @@ const CustomerBalancesReport = () => {
                 run_at_date: optRunAtDate || getTodayDateString(),
                 customer_from: optCustomerFrom ? optCustomerFrom : null,
                 customer_to: optCustomerTo ? optCustomerTo : null,
-                style: optStyle || "summary",
+                style: optStyle || "detailed",
+                exclude_zero_balance: optExcludeZero !== undefined ? Boolean(optExcludeZero) : true,
+                use_foreign_currency: optUseForeignCurrency !== undefined ? Boolean(optUseForeignCurrency) : true,
             };
 
             const response = await axios.post(
@@ -113,7 +131,7 @@ const CustomerBalancesReport = () => {
 
             if (response.data && response.data.success) {
                 setReportData(response.data.data || []);
-                setAppliedStyle(response.data.filters?.style || optStyle || "summary");
+                setAppliedStyle(response.data.filters?.style || optStyle || "detailed");
             } else {
                 setReportData([]);
                 toast.error(response.data?.message || "No data found");
@@ -130,7 +148,7 @@ const CustomerBalancesReport = () => {
     const handleStyleChange = (e) => {
         const selectedStyle = e.target.value;
         setStyle(selectedStyle);
-        fetchReportData(null, runAtDate, customerFrom, customerTo, selectedStyle);
+        fetchReportData(null, runAtDate, customerFrom, customerTo, selectedStyle, excludeZeroBalance, useForeignCurrency);
     };
 
     const handleReset = () => {
@@ -138,9 +156,11 @@ const CustomerBalancesReport = () => {
         setRunAtDate(today);
         setCustomerFrom("");
         setCustomerTo("");
-        setStyle("summary");
-        setAppliedStyle("summary");
-        fetchReportData(null, today, "", "", "summary");
+        setStyle("detailed");
+        setAppliedStyle("detailed");
+        setExcludeZeroBalance(true);
+        setUseForeignCurrency(true);
+        fetchReportData(null, today, "", "", "detailed", true, true);
     };
 
     const handlePrint = () => {
@@ -247,7 +267,7 @@ const CustomerBalancesReport = () => {
                             <div className="card-body">
                                 <form onSubmit={fetchReportData} className="row g-2 justify-content-center align-items-end">
                                     {/* Run At Date */}
-                                    <div className="col-lg-3 col-md-3 col-sm-6">
+                                    <div className="col-lg-2 col-md-3 col-sm-6">
                                         <label className="form-label text-secondary fw-semibold mb-1" style={{ fontSize: "12px" }}>
                                             Run At Date
                                         </label>
@@ -260,7 +280,7 @@ const CustomerBalancesReport = () => {
                                     </div>
 
                                     {/* Customer Range */}
-                                    <div className="col-lg-4 col-md-4 col-sm-6">
+                                    <div className="col-lg-3 col-md-4 col-sm-6">
                                         <label className="form-label text-secondary fw-semibold mb-1" style={{ fontSize: "12px" }}>
                                             Customer
                                         </label>
@@ -307,8 +327,46 @@ const CustomerBalancesReport = () => {
                                         </select>
                                     </div>
 
+                                    {/* Exclude Zero Balance & Use Foreign Currency */}
+                                    <div className="col-lg-3 col-md-3 col-sm-6 d-flex flex-column justify-content-end align-items-start gap-1 pb-1">
+                                        <div className="form-check m-0 d-flex align-items-center">
+                                            <input
+                                                className="form-check-input me-1"
+                                                type="checkbox"
+                                                id="excludeZeroBalance"
+                                                checked={excludeZeroBalance}
+                                                onChange={(e) => setExcludeZeroBalance(e.target.checked)}
+                                                style={{ cursor: "pointer" }}
+                                            />
+                                            <label
+                                                className="form-check-label text-secondary fw-semibold"
+                                                htmlFor="excludeZeroBalance"
+                                                style={{ fontSize: "12px", cursor: "pointer" }}
+                                            >
+                                                Exclude Zero Balance
+                                            </label>
+                                        </div>
+                                        <div className="form-check m-0 d-flex align-items-center">
+                                            <input
+                                                className="form-check-input me-1"
+                                                type="checkbox"
+                                                id="useForeignCurrency"
+                                                checked={useForeignCurrency}
+                                                onChange={(e) => setUseForeignCurrency(e.target.checked)}
+                                                style={{ cursor: "pointer" }}
+                                            />
+                                            <label
+                                                className="form-check-label text-secondary fw-semibold"
+                                                htmlFor="useForeignCurrency"
+                                                style={{ fontSize: "12px", cursor: "pointer" }}
+                                            >
+                                                Use Foreign Currency
+                                            </label>
+                                        </div>
+                                    </div>
+
                                     {/* Action Buttons */}
-                                    <div className="col-lg-3 col-md-3 col-sm-6 d-flex align-items-center gap-2">
+                                    <div className="col-lg-2 col-md-3 col-sm-6 d-flex align-items-center gap-2">
                                         <button type="submit" className="btn btn-primary blueBtn btn-sm w-50">
                                             View
                                         </button>

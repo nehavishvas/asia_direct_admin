@@ -150,11 +150,11 @@ export default function AddNewFreightQuoteInvoice() {
   const [orderList, setOrderList] = useState([]);
   const [selectedOrder, setSelectedOrder] = useState("");
 
-  const [selected, setSelected] = useState(""); 
-  const [selectedSupplier, setSelectedSupplier] = useState(""); 
+  const [selected, setSelected] = useState("");
+  const [selectedSupplier, setSelectedSupplier] = useState("");
 
-  const [dat, setDat] = useState([]); 
-  const [dat1, setDat1] = useState([]); 
+  const [dat, setDat] = useState([]);
+  const [dat1, setDat1] = useState([]);
 
   const [originRows, setOriginRows] = useState([]);
   const [freightRows, setFreightRows] = useState([]);
@@ -323,7 +323,7 @@ export default function AddNewFreightQuoteInvoice() {
       // Replaced incorrect endpoint logic to target GetNewFreightQuoteInvoiceById exclusively
       const response = await axios.post(
         `${process.env.REACT_APP_BASE_URL}GetNewFreightQuoteInvoiceById`,
-         {
+        {
           quote_invoice_id: null,
           freight_id: parseInt(freightId)
         }
@@ -987,6 +987,8 @@ export default function AddNewFreightQuoteInvoice() {
                 <option value="USD">USD</option>
                 <option value="INR">INR</option>
                 <option value="EURO">EURO</option>
+                <option value="CNY">CNY</option>
+                <option value="RMB">RMB</option>
               </select>
             </td>
             <td>
@@ -1468,6 +1470,8 @@ export default function AddNewFreightQuoteInvoice() {
                                   <option value="RAND">RAND</option>
                                   <option value="EURO">EURO</option>
                                   <option value="INR">INR</option>
+                                  <option value="CNY">CNY</option>
+                                  <option value="RMB">RMB</option>
                                 </select>
                               </div>
                               <div className="d-flex justify-content-between align-items-center my-1">
@@ -1727,7 +1731,7 @@ export default function AddNewFreightQuoteInvoice() {
                     {renderRowsForSection(destinationRowsData, destinationRows, setDestinationRows, destinationDropdown, "Destination Charges", totalChaDestinationTransit, totalChaDestinationTransitRoe)}
                     {renderRowsForSection(adminRowsData, adminRows, setAdminRows, adminDropdown, "Admin Charges", totaAdminransit, totalAdminnsitRoe)}
                     {renderRowsForSection(customsRowsData, customsRows, setCustomsRows, customsDropdown, "Customs Charges", customsTotalTCost, customsTotalFinalAmt)}
-                    
+
                     <tr>
                       <td colSpan={6}>
                         <strong>Total - Charge</strong>
@@ -1756,7 +1760,7 @@ export default function AddNewFreightQuoteInvoice() {
           </div>
         </div>
       </div>
-      
+
     </>
   );
 }

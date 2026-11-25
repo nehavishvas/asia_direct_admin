@@ -845,7 +845,7 @@ export default function Cashbook() {
                   </button>
                 </div>
               </div>
-              <div className="table-responsive mt-2">
+              <div className="table-responsive mt-2" style={{ minHeight: "380px", paddingBottom: "90px" }}>
                 <table className="table table-striped tableICon">
                   <thead>
                     <tr>
@@ -859,12 +859,16 @@ export default function Cashbook() {
                       <th>Shipment Ref</th>
                       <th>Allocated</th>
                       <th>Invoice (POP)</th>
-                      <th>Action</th>
+                      <th className="text-center">Action</th>
                     </tr>
                   </thead>
                   <tbody>
                     {filteredData.length > 0 ? (
-                      filteredData.map((item) => (
+                      filteredData.map((item, index) => {
+                        const isDropup =
+                          filteredData.length > 3 &&
+                          index >= filteredData.length - 2;
+                        return (
                         <tr key={item.id}>
                           <td>
                             {new Date(item.date).toLocaleDateString("en-GB")}
@@ -987,104 +991,124 @@ export default function Cashbook() {
                             )}
                           </td>
                           <td>
-                            <div className="dropdown">
-                              <div type="button" data-bs-toggle="dropdown" onClick={() => setOpenSplitMenuId(null)}>
-                                <BsThreeDotsVertical />
+                            <div className="d-flex align-items-center justify-content-center gap-2">
+                              {/* <button
+                                type="button"
+                                className="btn btn-sm btn-outline-danger p-1 d-inline-flex align-items-center justify-content-center"
+                                style={{ width: "30px", height: "30px", borderRadius: "5px" }}
+                                title="Delete Cashbook"
+                                onClick={() => handleDeleteClick(item.id)}
+                              >
+                                <FiTrash2 style={{ fontSize: "15px" }} />
+                              </button> */}
+                              <div className={isDropup ? "dropup" : "dropdown"}>
+                                <div
+                                  type="button"
+                                  className="d-inline-flex align-items-center justify-content-center p-1 rounded"
+                                  style={{ cursor: "pointer", width: "30px", height: "30px" }}
+                                  data-bs-toggle="dropdown"
+                                  aria-expanded="false"
+                                  title="More actions"
+                                  onClick={() => setOpenSplitMenuId(null)}
+                                >
+                                  <BsThreeDotsVertical />
+                                </div>
+                                <ul className="dropdown-menu dropdown-menu-end shadow" style={{ zIndex: 1050 }}>
+                                  {openSplitMenuId === item.id ? (
+                                    <>
+                                      <li>
+                                        <button
+                                          type="button"
+                                          className="dropdown-item fw-bold text-secondary"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            setOpenSplitMenuId(null);
+                                          }}
+                                        >
+                                          &larr; Back
+                                        </button>
+                                      </li>
+                                      <li>
+                                        <hr className="dropdown-divider" />
+                                      </li>
+                                      <li>
+                                        <button
+                                          type="button"
+                                          className="dropdown-item"
+                                          onClick={() => handleViewSplitsClick(item)}
+                                        >
+                                          View
+                                        </button>
+                                      </li>
+                                      <li>
+                                        <button
+                                          type="button"
+                                          className="dropdown-item text-danger"
+                                          onClick={() => handleDeleteSplitsClick(item)}
+                                        >
+                                          Delete
+                                        </button>
+                                      </li>
+                                      <li>
+                                        <button
+                                          type="button"
+                                          className="dropdown-item"
+                                          onClick={() => handleAddSplitsClick(item)}
+                                        >
+                                          Add
+                                        </button>
+                                      </li>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <li>
+                                        <button
+                                          type="button"
+                                          className="dropdown-item"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            setOpenSplitMenuId(item.id);
+                                          }}
+                                        >
+                                          Split
+                                        </button>
+                                      </li>
+                                      <li>
+                                        <button
+                                          type="button"
+                                          className="dropdown-item"
+                                          onClick={() => handleEditClick(item)}
+                                        >
+                                          Edit
+                                        </button>
+                                      </li>
+                                      <li>
+                                        <button
+                                          type="button"
+                                          className="dropdown-item"
+                                          onClick={() => handleCopyClick(item)}
+                                        >
+                                          Copy
+                                        </button>
+                                      </li>
+                                      <li>
+                                        <button
+                                          type="button"
+                                          className="dropdown-item text-danger"
+                                          onClick={() => handleDeleteClick(item.id)}
+                                        >
+                                          Delete
+                                        </button>
+                                      </li>
+                                    </>
+                                  )}
+                                </ul>
                               </div>
-                              <ul className="dropdown-menu">
-                                {openSplitMenuId === item.id ? (
-                                  <>
-                                    <li>
-                                      <button
-                                        type="button"
-                                        className="dropdown-item fw-bold text-secondary"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          setOpenSplitMenuId(null);
-                                        }}
-                                      >
-                                        &larr; Back
-                                      </button>
-                                    </li>
-                                    <li>
-                                      <hr className="dropdown-divider" />
-                                    </li>
-                                    <li>
-                                      <button
-                                        type="button"
-                                        className="dropdown-item"
-                                        onClick={() => handleViewSplitsClick(item)}
-                                      >
-                                        View
-                                      </button>
-                                    </li>
-                                    <li>
-                                      <button
-                                        type="button"
-                                        className="dropdown-item text-danger"
-                                        onClick={() => handleDeleteSplitsClick(item)}
-                                      >
-                                        Delete
-                                      </button>
-                                    </li>
-                                    <li>
-                                      <button
-                                        type="button"
-                                        className="dropdown-item"
-                                        onClick={() => handleAddSplitsClick(item)}
-                                      >
-                                        Add
-                                      </button>
-                                    </li>
-                                  </>
-                                ) : (
-                                  <>
-                                    <li>
-                                      <button
-                                        type="button"
-                                        className="dropdown-item"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          setOpenSplitMenuId(item.id);
-                                        }}
-                                      >
-                                        Split
-                                      </button>
-                                    </li>
-                                    <li>
-                                      <button
-                                        type="button"
-                                        className="dropdown-item"
-                                        onClick={() => handleEditClick(item)}
-                                      >
-                                        Edit
-                                      </button>
-                                    </li>
-                                    <li>
-                                      <button
-                                        type="button"
-                                        className="dropdown-item"
-                                        onClick={() => handleCopyClick(item)}
-                                      >
-                                        Copy
-                                      </button>
-                                    </li>
-                                    <li>
-                                      <button
-                                        type="button"
-                                        className="dropdown-item text-danger"
-                                        onClick={() => handleDeleteClick(item.id)}
-                                      >
-                                        Delete
-                                      </button>
-                                    </li>
-                                  </>
-                                )}
-                              </ul>
                             </div>
                           </td>
                         </tr>
-                      ))
+                        );
+                      })
                     ) : (
                       <tr>
                         <td colSpan="11" className="text-center">

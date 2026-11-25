@@ -935,6 +935,8 @@ export default function Editsupplierinvoiceedit() {
                 <option value="USD">USD</option>
                 <option value="INR">INR</option>
                 <option value="EURO">EURO</option>
+                <option value="CNY">CNY</option>
+                <option value="RMB">RMB</option>
               </select>
             </td>
             <td>
@@ -1736,6 +1738,8 @@ export default function Editsupplierinvoiceedit() {
                                   <option value="USD">USD</option>
                                   <option value="INR">INR</option>
                                   <option value="EURO">EURO</option>
+                                  <option value="CNY">CNY</option>
+                                  <option value="RMB">RMB</option>
                                 </select>
                               </div>
                             </td>
@@ -2160,7 +2164,7 @@ export default function Editsupplierinvoiceedit() {
           </div>
         </div>
       </div>
-      
+
     </>
   );
 }

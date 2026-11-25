@@ -252,7 +252,7 @@ const ManageCustomer = () => {
       .then((response) => {
         getclientlistr();
         setId1("");
-        toast.success("Costumer Update Successfully");
+        toast.success("Customer Update Successfully");
       })
       .catch((error) => {
         toast.error(error.response.data.message);

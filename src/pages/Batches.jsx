@@ -55,12 +55,12 @@ export default function Batches() {
   const handlePageChange = (currentData) => {
     setCurrentPage(currentData);
   };
-  const getdata = async () => {
+  const getdata = async (searchVal = "") => {
     setLoader(true);
     const payload = {
       page: 1,
       limit: 10000,
-      search: querry,
+      search: searchVal,
     };
     try {
       const response = await axios.post(
@@ -138,14 +138,10 @@ export default function Batches() {
   }, []);
 
   useEffect(() => {
-    if (hasPermission !== true) return;
-    const delayDebounce = setTimeout(() => {
-      setCurrentPage(1);
+    if (hasPermission === true) {
       getdata();
-    }, 500);
-
-    return () => clearTimeout(delayDebounce);
-  }, [querry, hasPermission]);
+    }
+  }, [hasPermission]);
   const openModal = () => {
     navigate("/Admin/AddBatch");
   };
@@ -155,6 +151,7 @@ export default function Batches() {
   const handlechnage = (e) => {
     const value = e.target.value;
     setQuerry(value);
+    setCurrentPage(1);
   };
   const handlekey = (e) => {
     if (e.charCode < 48 || e.charCode > 57) {
@@ -515,14 +512,40 @@ export default function Batches() {
 
   const filteredData = datauser
     ? datauser.filter((item) => {
-      const isGoodsInTransit =
-        item.track_status?.toLowerCase() === "goods are in transit";
-      if (isGoodsInTransit) {
-        return activeTab === "unshift";
-      }
-      const hasTrackStatus = !!item.track_status;
-      return activeTab === "shift" ? hasTrackStatus : !hasTrackStatus;
-    })
+        const isGoodsInTransit =
+          item.track_status?.toLowerCase() === "goods are in transit";
+        if (isGoodsInTransit) {
+          if (activeTab !== "unshift") return false;
+        } else {
+          const hasTrackStatus = !!item.track_status;
+          if (activeTab === "shift" ? !hasTrackStatus : hasTrackStatus) return false;
+        }
+
+        const q = (querry || "").toLowerCase().trim();
+        if (!q) return true;
+
+        return (
+          item.batch_number?.toLowerCase()?.includes(q) ||
+          item.batch_name?.toLowerCase()?.includes(q) ||
+          item.freight?.toLowerCase()?.includes(q) ||
+          item.origin_country_name?.toLowerCase()?.includes(q) ||
+          item.des_country_name?.toLowerCase()?.includes(q) ||
+          item.forwarding_agent?.toLowerCase()?.includes(q) ||
+          item.track_status?.toLowerCase()?.includes(q) ||
+          item.container_no?.toLowerCase()?.includes(q) ||
+          item.carrier?.toLowerCase()?.includes(q) ||
+          item.vessel?.toLowerCase()?.includes(q) ||
+          item.master_waybill?.toLowerCase()?.includes(q) ||
+          item.house_waybill?.toLowerCase()?.includes(q) ||
+          item.port_loading?.toLowerCase()?.includes(q) ||
+          item.port_discharge?.toLowerCase()?.includes(q) ||
+          item.comment?.toLowerCase()?.includes(q) ||
+          String(item.id || "").includes(q) ||
+          String(item.total_freight_dimension || "").includes(q) ||
+          String(item.total_freight_weight || "").includes(q) ||
+          String(item.total_freight_packages || "").includes(q)
+        );
+      })
     : [];
 
   const itemsPerPage = 10;
@@ -540,7 +563,7 @@ export default function Batches() {
 
   return (
     <>
-      {loader || hasPermission === null ? (
+      {hasPermission === null ? (
         <div className="loader-container">
           <div className="loader"></div>
           <p className="loader-text">Loading...</p>
@@ -572,7 +595,7 @@ export default function Batches() {
                     <div className="d-flex align-items-center justify-content-end">
                       <div className="me-2 searchManageFre">
                         <input
-                          class="py-1 rounded ps-1"
+                          className="py-1 rounded ps-1"
                           type="text"
                           placeholder="Search"
                           id="outlined-basic"

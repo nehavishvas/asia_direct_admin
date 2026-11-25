@@ -31,6 +31,7 @@ import {
   FiDatabase,
   FiUser,
   FiMapPin,
+  FiSmartphone,
 } from "react-icons/fi";
 import { RiQrScan2Line, RiFileList3Line } from "react-icons/ri";
 import { FaShip, FaPlane, FaBoxes, FaWarehouse, FaClipboardCheck } from "react-icons/fa";
@@ -64,6 +65,182 @@ const getApiBaseUrl = () => {
 const getAssetBaseUrl = () => {
   const base = getApiBaseUrl();
   return base.replace(/\/api\/?$/, "");
+};
+
+// ---------------------------------------------------------------------------------
+// Geocoding & Location Extraction Helpers
+// ---------------------------------------------------------------------------------
+const locationGeoCache = new Map();
+
+const getCoordinates = (item) => {
+  if (!item || typeof item !== "object") return null;
+  const lat =
+    item.latitude ??
+    item.lat ??
+    item.location_lat ??
+    item.gps_latitude ??
+    item.coordinates?.latitude ??
+    item.coordinates?.lat ??
+    item.gps?.latitude ??
+    item.geo?.latitude;
+  const lon =
+    item.longitude ??
+    item.lng ??
+    item.lon ??
+    item.location_lng ??
+    item.gps_longitude ??
+    item.coordinates?.longitude ??
+    item.coordinates?.lng ??
+    item.coordinates?.lon ??
+    item.gps?.longitude ??
+    item.geo?.longitude;
+
+  if (
+    lat !== undefined &&
+    lat !== null &&
+    lat !== "" &&
+    lon !== undefined &&
+    lon !== null &&
+    lon !== ""
+  ) {
+    const numLat = parseFloat(lat);
+    const numLon = parseFloat(lon);
+    if (!isNaN(numLat) && !isNaN(numLon) && (numLat !== 0 || numLon !== 0)) {
+      return { lat: numLat, lon: numLon };
+    }
+  }
+  return null;
+};
+
+const reverseGeocode = async (lat, lon) => {
+  const key = `${Number(lat).toFixed(5)},${Number(lon).toFixed(5)}`;
+  if (locationGeoCache.has(key)) {
+    return locationGeoCache.get(key);
+  }
+
+  try {
+    const cached = sessionStorage.getItem(`geo_${key}`);
+    if (cached) {
+      locationGeoCache.set(key, cached);
+      return cached;
+    }
+  } catch (e) {}
+
+  let address = null;
+
+  // 1. Try Nominatim (OpenStreetMap)
+  try {
+    const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${encodeURIComponent(
+      lat
+    )}&lon=${encodeURIComponent(lon)}`;
+    const res = await fetch(url, { headers: { Accept: "application/json" } });
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.display_name) {
+        address = data.display_name;
+      }
+    }
+  } catch (e) {
+    console.warn("Nominatim reverse geocode error:", e);
+  }
+
+  // 2. Fallback to BigDataCloud client API
+  if (!address) {
+    try {
+      const url = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${encodeURIComponent(
+        lat
+      )}&longitude=${encodeURIComponent(lon)}&localityLanguage=en`;
+      const res = await fetch(url);
+      if (res.ok) {
+        const data = await res.json();
+        const parts = [
+          data.locality || data.city,
+          data.principalSubdivision,
+          data.countryName,
+        ].filter(Boolean);
+        if (parts.length > 0) {
+          address = parts.join(", ");
+        }
+      }
+    } catch (e) {
+      console.warn("BigDataCloud reverse geocode error:", e);
+    }
+  }
+
+  if (!address) {
+    address = `${Number(lat).toFixed(6)}, ${Number(lon).toFixed(6)}`;
+  }
+
+  locationGeoCache.set(key, address);
+  try {
+    sessionStorage.setItem(`geo_${key}`, address);
+  } catch (e) {}
+
+  return address;
+};
+
+const ScanLocationText = ({ item, fallbackText = "N/A" }) => {
+  const coords = getCoordinates(item);
+  const existingLocation =
+    item?.location ||
+    item?.warehouse_name ||
+    item?.location_name ||
+    item?.address ||
+    "";
+  const hasRealExistingLocation =
+    existingLocation &&
+    existingLocation.trim() !== "" &&
+    existingLocation.trim().toUpperCase() !== "N/A" &&
+    !/^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$/.test(existingLocation.trim());
+
+  const cacheKey = coords
+    ? `${coords.lat.toFixed(5)},${coords.lon.toFixed(5)}`
+    : null;
+  const initialAddress =
+    (cacheKey && locationGeoCache.get(cacheKey)) ||
+    (hasRealExistingLocation ? existingLocation : null);
+
+  const [address, setAddress] = useState(initialAddress);
+  const [loading, setLoading] = useState(!initialAddress && !!coords);
+
+  useEffect(() => {
+    let isMounted = true;
+    if (!coords) {
+      setAddress(hasRealExistingLocation ? existingLocation : fallbackText);
+      setLoading(false);
+      return;
+    }
+
+    if (cacheKey && locationGeoCache.has(cacheKey)) {
+      setAddress(locationGeoCache.get(cacheKey));
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    reverseGeocode(coords.lat, coords.lon).then((resolved) => {
+      if (isMounted) {
+        setAddress(resolved || (hasRealExistingLocation ? existingLocation : fallbackText));
+        setLoading(false);
+      }
+    });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [coords?.lat, coords?.lon, existingLocation]);
+
+  if (loading) {
+    return (
+      <span className="text-muted fst-italic" style={{ fontSize: "11px" }}>
+        Resolving location...
+      </span>
+    );
+  }
+
+  const tooltip = coords ? `Coordinates: ${coords.lat}, ${coords.lon}` : undefined;
+
+  return <span title={tooltip}>{address || fallbackText}</span>;
 };
 
 export default function ShipmentBarcode() {
@@ -303,6 +480,31 @@ export default function ShipmentBarcode() {
     setTrackIdentifier(identifier);
     fetchTrackingData(identifier);
   };
+
+  // Pre-resolve reverse geocoding for all timeline and box history items
+  useEffect(() => {
+    if (!trackingData) return;
+    const allItems = [
+      ...(trackingData.timeline || []),
+      ...(trackingData.all_boxes_in_consignment || []).flatMap((b) => b.scan_history || []),
+    ];
+    allItems.forEach((item) => {
+      const coords = getCoordinates(item);
+      if (coords) {
+        reverseGeocode(coords.lat, coords.lon);
+      }
+    });
+  }, [trackingData]);
+
+  useEffect(() => {
+    if (!selectedBoxHistory?.scan_history) return;
+    selectedBoxHistory.scan_history.forEach((item) => {
+      const coords = getCoordinates(item);
+      if (coords) {
+        reverseGeocode(coords.lat, coords.lon);
+      }
+    });
+  }, [selectedBoxHistory]);
 
   // ---------------------------------------------------------------------------------
   // 5. Container Batches & Reconciliation (GET /api/warehouse/batches & /reconciliation)
@@ -1908,14 +2110,19 @@ export default function ShipmentBarcode() {
                                   {evt.timestamp ? new Date(evt.timestamp).toLocaleString("en-GB") : ""}
                                 </small>
                               </div>
-                              {evt.location && (
+                              {(evt.location || getCoordinates(evt)) && (
                                 <small className="d-block text-secondary mt-1">
-                                  Location: <strong className="text-dark">{evt.location}</strong>
+                                  Location: <strong className="text-dark"><ScanLocationText item={evt} fallbackText="N/A" /></strong>
                                 </small>
                               )}
                               {evt.operator && (
                                 <small className="d-block text-secondary">
                                   Scanned By: <strong className="text-dark">{evt.operator}</strong>
+                                </small>
+                              )}
+                              {(evt.device_id || evt.deviceId || evt.device) && (
+                                <small className="d-block text-secondary">
+                                  Device ID: <strong className="text-dark">{evt.device_id || evt.deviceId || evt.device}</strong>
                                 </small>
                               )}
                               {evt.notes && (
@@ -2939,7 +3146,6 @@ export default function ShipmentBarcode() {
                           setGenerateForm({ ...generateForm, shipment_number: e.target.value })
                         }
                         placeholder="e.g. COSU6502789860"
-                        required
                       />
                     </div>
 
@@ -3697,6 +3903,19 @@ export default function ShipmentBarcode() {
                           const locationText = scan.location || scan.warehouse_name || "N/A";
                           const operatorName =
                             scan.operator || scan.scanned_by_name || scan.scanned_by || "System";
+                          const rawDeviceId =
+                            scan.device_id ||
+                            scan.deviceId ||
+                            scan.device ||
+                            scan.device_name ||
+                            scan.scanner_device_id ||
+                            scan.scanner_id ||
+                            scan.terminal_id ||
+                            scan.mobile_device_id;
+                          const deviceId =
+                            typeof rawDeviceId === "object" && rawDeviceId !== null
+                              ? rawDeviceId.id || rawDeviceId.name || rawDeviceId.device_id || "N/A"
+                              : rawDeviceId || "N/A";
                           const remarksText = scan.notes || scan.remark || scan.remarks || scan.description;
 
                           return (
@@ -3736,11 +3955,15 @@ export default function ShipmentBarcode() {
                               <div className="d-flex flex-wrap gap-3 mt-2 small text-secondary">
                                 <div>
                                   <FiMapPin size={13} className="me-1 text-danger" />
-                                  Location: <strong className="text-dark">{locationText}</strong>
+                                  Location: <strong className="text-dark"><ScanLocationText item={scan} fallbackText={locationText} /></strong>
                                 </div>
                                 <div>
                                   <FiUser size={13} className="me-1 text-primary" />
                                   Scanned By: <strong className="text-dark">{operatorName}</strong>
+                                </div>
+                                <div>
+                                  <FiSmartphone size={13} className="me-1 text-info" />
+                                  Device ID: <strong className="text-dark">{deviceId}</strong>
                                 </div>
                                 {/* {scan.scan_id && (
                                   <div className="text-muted font-monospace" style={{ fontSize: "11px" }}>

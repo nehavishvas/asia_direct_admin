@@ -4,6 +4,7 @@ import { FiEdit, FiTrash2 } from "react-icons/fi";
 import { toast } from "react-toastify";
 import Swal from "sweetalert2";
 import CloseIcon from "@mui/icons-material/Close";
+import WarehouseIcon from "@mui/icons-material/Warehouse";
 import CustomPagination from "../components/common/CustomPagination";
 const pageSize = 10;
 const SERVICE_TYPES = [
@@ -17,6 +18,14 @@ const SERVICE_TYPES = [
   { value: "warehousing", label: "Warehousing" },
   { value: "consulting", label: "Consulting" },
   { value: "handling_unpacking", label: "Handling & Unpacking" },
+];
+
+const FACILITY_CATEGORIES = [
+  { key: "warehouses", label: "Warehouses", icon: "🏢" },
+  { key: "customs_agents", label: "Customs Clearing Agents", icon: "🛃" },
+  { key: "freight_forwarders", label: "Freight Forwarders", icon: "✈️" },
+  { key: "groupage_handlers", label: "Groupage Handlers", icon: "📦" },
+  { key: "transporters", label: "Transporters", icon: "🚚" },
 ];
 const emptySupplierForm = {
   supplier_email: "",
@@ -58,6 +67,29 @@ export default function ManageSupplier() {
     supplier_id: "",
     profile: null,
   });
+
+  // ---------------- FACILITY ASSIGNMENT STATE ----------------
+  const [isFacilitiesModalOpen, setIsFacilitiesModalOpen] = useState(false);
+  const [selectedSupplier, setSelectedSupplier] = useState(null);
+  const [allFacilities, setAllFacilities] = useState({
+    warehouses: [],
+    customs_agents: [],
+    freight_forwarders: [],
+    groupage_handlers: [],
+    transporters: [],
+  });
+  const [assignedFacilityIds, setAssignedFacilityIds] = useState({
+    warehouses: [],
+    customs_agents: [],
+    freight_forwarders: [],
+    groupage_handlers: [],
+    transporters: [],
+  });
+  const [facilitiesLoading, setFacilitiesLoading] = useState(false);
+  const [savingFacilities, setSavingFacilities] = useState(false);
+  const [activeFacilityTab, setActiveFacilityTab] = useState("warehouses");
+  const [facilitySearch, setFacilitySearch] = useState("");
+  const [onlyShowAssigned, setOnlyShowAssigned] = useState(false);
   const checkPermission = async () => {
     try {
       setLoader(true);
@@ -278,7 +310,7 @@ export default function ManageSupplier() {
       });
   };
 
-  // ---------------- GET COUNTRIES ----------------
+  // ---------------- GET COUNTRIES & FACILITIES ----------------
   const getcountry = () => {
     axios
       .get(`${process.env.REACT_APP_BASE_URL}GetCountries`)
@@ -290,9 +322,158 @@ export default function ManageSupplier() {
       });
   };
 
+  const fetchAllFacilitiesMaster = async () => {
+    try {
+      const res = await axios.get(
+        `${process.env.REACT_APP_BASE_URL}getAllFacilitiesForAssignment`
+      );
+      if (res.data && res.data.facilities) {
+        setAllFacilities(res.data.facilities);
+        return res.data.facilities;
+      }
+    } catch (err) {
+      console.error("Failed to preload facilities:", err);
+    }
+    return null;
+  };
+
   useEffect(() => {
     getcountry();
+    fetchAllFacilitiesMaster();
   }, []);
+
+  const openFacilitiesModal = async (supplier) => {
+    if (!supplier) return;
+    setSelectedSupplier(supplier);
+    setIsFacilitiesModalOpen(true);
+    setFacilitiesLoading(true);
+    setFacilitySearch("");
+    setActiveFacilityTab("warehouses");
+    setOnlyShowAssigned(false);
+
+    try {
+      let master = allFacilities;
+      if (!master || !master.warehouses || master.warehouses.length === 0) {
+        master = await fetchAllFacilitiesMaster();
+      }
+
+      const supplierId = supplier.id || supplier.supplier_id;
+      const res = await axios.post(
+        `${process.env.REACT_APP_BASE_URL}getSupplierAssignedFacilities`,
+        { supplier_id: Number(supplierId) }
+      );
+
+      if (res.data && res.data.success) {
+        const ids = res.data.assigned_ids || res.data.data?.assigned_ids || {};
+        const facs = res.data.facilities || res.data.data?.facilities || {};
+
+        const extractCategoryIds = (catKey) => {
+          const list = ids[catKey];
+          if (Array.isArray(list) && list.length > 0) {
+            return list
+              .map((item) =>
+                typeof item === "object" && item !== null
+                  ? Number(item.id)
+                  : Number(item)
+              )
+              .filter((n) => !isNaN(n));
+          }
+          const facList = facs[catKey];
+          if (Array.isArray(facList) && facList.length > 0) {
+            return facList
+              .map((item) => Number(item.id))
+              .filter((n) => !isNaN(n));
+          }
+          return [];
+        };
+
+        setAssignedFacilityIds({
+          warehouses: extractCategoryIds("warehouses"),
+          customs_agents: extractCategoryIds("customs_agents"),
+          freight_forwarders: extractCategoryIds("freight_forwarders"),
+          groupage_handlers: extractCategoryIds("groupage_handlers"),
+          transporters: extractCategoryIds("transporters"),
+        });
+      } else {
+        setAssignedFacilityIds({
+          warehouses: [],
+          customs_agents: [],
+          freight_forwarders: [],
+          groupage_handlers: [],
+          transporters: [],
+        });
+      }
+    } catch (error) {
+      console.error("Error fetching supplier assigned facilities:", error);
+      toast.error(
+        error.response?.data?.message || "Failed to load supplier assigned facilities"
+      );
+    } finally {
+      setFacilitiesLoading(false);
+    }
+  };
+
+  const handleToggleFacility = (category, id) => {
+    const numId = Number(id);
+    if (isNaN(numId)) return;
+    setAssignedFacilityIds((prev) => {
+      const list = prev[category] || [];
+      const exists = list.some((x) => Number(x) === numId);
+      const updated = exists
+        ? list.filter((x) => Number(x) !== numId)
+        : [...list, numId];
+      return { ...prev, [category]: updated };
+    });
+  };
+
+  const handleSelectAllCategory = (category, selectAll = true) => {
+    setAssignedFacilityIds((prev) => {
+      const items = (allFacilities && allFacilities[category]) || [];
+      return {
+        ...prev,
+        [category]: selectAll
+          ? items.map((x) => Number(x.id)).filter((n) => !isNaN(n))
+          : [],
+      };
+    });
+  };
+
+  const handleSaveFacilities = async () => {
+    const sId = selectedSupplier?.id || selectedSupplier?.supplier_id;
+    if (!sId) return;
+    try {
+      setSavingFacilities(true);
+      const payload = {
+        supplier_id: Number(sId),
+        warehouses: (assignedFacilityIds.warehouses || []).map(Number),
+        customs_agents: (assignedFacilityIds.customs_agents || []).map(Number),
+        freight_forwarders: (assignedFacilityIds.freight_forwarders || []).map(Number),
+        groupage_handlers: (assignedFacilityIds.groupage_handlers || []).map(Number),
+        transporters: (assignedFacilityIds.transporters || []).map(Number),
+      };
+      const response = await axios.post(
+        `${process.env.REACT_APP_BASE_URL}assignSupplierFacilities`,
+        payload
+      );
+      if (response.data && response.data.success) {
+        toast.success(
+          response.data.message || "Supplier facilities assigned successfully!"
+        );
+        setIsFacilitiesModalOpen(false);
+      } else {
+        toast.error(
+          response.data?.message || "Failed to assign supplier facilities"
+        );
+      }
+    } catch (error) {
+      console.error("Error saving supplier facilities:", error);
+      toast.error(
+        error.response?.data?.message || "Failed to assign supplier facilities"
+      );
+    } finally {
+      setSavingFacilities(false);
+    }
+  };
   const handleSearch = (e) => {
     const value = e.target.value;
 
@@ -586,7 +767,16 @@ export default function ManageSupplier() {
                         </td> */}
                           <td>{item.country_name}</td>
                           <td>
-                            <div className="d-flex align-items-center">
+                            <div className="d-flex align-items-center gap-2">
+                              <div
+                                title="Assign Facilities"
+                                style={{ cursor: "pointer", display: "inline-flex", alignItems: "center" }}
+                                onClick={() => openFacilitiesModal(item)}
+                              >
+                                <WarehouseIcon
+                                  style={{ color: "#007bff", fontSize: "20px" }}
+                                />
+                              </div>
                               <FiEdit
                                 className="action-icon-edit"
                                 style={{ color: "#1b2245", cursor: "pointer" }}
@@ -653,13 +843,334 @@ export default function ManageSupplier() {
                 <div className="custom-modal-body">
                   {renderSupplierFields(inputdata, handleupdateapi, true)}
                 </div>
-                <div className="custom-modal-footer supplier-modal-footer pt-3">
+                <div className="custom-modal-footer supplier-modal-footer pt-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                  <button
+                    type="button"
+                    className="btn btn-outline-primary btn-sm d-flex align-items-center gap-1"
+                    onClick={() => {
+                      const usr = data.find((p) => Number(p.id) === Number(inputdata.supplier_id));
+                      if (usr) {
+                        closeEditModal();
+                        openFacilitiesModal(usr);
+                      }
+                    }}
+                  >
+                    <WarehouseIcon style={{ fontSize: "18px" }} /> Assign Facilities
+                  </button>
                   <button
                     type="button"
                     className="blueBtn"
                     onClick={postData1234}
                   >
                     Update Supplier
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ---------------- ASSIGN FACILITIES MODAL ---------------- */}
+          {isFacilitiesModalOpen && (
+            <div className="custom-modal supplier-modal-overlay">
+              <div
+                className="custom-modal-content supplier-modal-content"
+                style={{ maxWidth: "880px", width: "95%" }}
+              >
+                <div className="custom-modal-header d-flex justify-content-between align-items-center">
+                  <div>
+                    <h5 className="m-0 fw-bold d-flex align-items-center gap-2" style={{ color: "#ffffff" }}>
+                      <WarehouseIcon style={{ color: "#ffffff" }} />
+                      Assign Supplier Facilities
+                    </h5>
+                    <small className="d-block mt-1" style={{ color: "#ffffff" }}>
+                      Supplier: <strong style={{ color: "#ffffff", fontWeight: 600 }}>{selectedSupplier?.name || selectedSupplier?.company_name}</strong>
+                      {selectedSupplier?.email && ` | ${selectedSupplier.email}`}
+                      {selectedSupplier?.country_name && ` (${selectedSupplier.country_name})`}
+                    </small>
+                  </div>
+                  <button
+                    className="btn-close"
+                    onClick={() => setIsFacilitiesModalOpen(false)}
+                  >
+                    <CloseIcon />
+                  </button>
+                </div>
+
+                <div
+                  className="custom-modal-body"
+                  style={{ maxHeight: "calc(85vh - 130px)", overflowY: "auto", padding: "18px 24px" }}
+                >
+                  {facilitiesLoading ? (
+                    <div className="text-center py-5">
+                      <div className="spinner-border text-primary" role="status" style={{ width: "2.5rem", height: "2.5rem" }}>
+                        <span className="visually-hidden">Loading...</span>
+                      </div>
+                      <p className="mt-3 text-muted fw-semibold">Loading facilities & assignments...</p>
+                    </div>
+                  ) : (
+                    <div>
+                      {/* Category Tabs */}
+                      <div className="d-flex flex-wrap gap-2 mb-3 pb-2 border-bottom">
+                        {FACILITY_CATEGORIES.map((cat) => {
+                          const count = assignedFacilityIds[cat.key]?.length || 0;
+                          const total = allFacilities[cat.key]?.length || 0;
+                          const isActive = activeFacilityTab === cat.key;
+                          return (
+                            <button
+                              key={cat.key}
+                              type="button"
+                              className={`btn btn-sm ${
+                                isActive ? "btn-primary shadow-sm" : "btn-outline-secondary"
+                              } d-flex align-items-center gap-1`}
+                              style={{ borderRadius: "20px", padding: "6px 14px" }}
+                              onClick={() => {
+                                setActiveFacilityTab(cat.key);
+                                setFacilitySearch("");
+                              }}
+                            >
+                              <span>{cat.icon}</span>
+                              <span className="fw-semibold">{cat.label}</span>
+                              <span
+                                className={`badge rounded-pill ms-1 ${
+                                  isActive
+                                    ? count > 0
+                                      ? "bg-white text-primary fw-bold"
+                                      : "bg-light text-dark"
+                                    : count > 0
+                                    ? "bg-primary text-white"
+                                    : "bg-secondary text-white"
+                                }`}
+                                style={{ fontSize: "11px" }}
+                              >
+                                {count} / {total}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {/* Search & Bulk Select Controls */}
+                      <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                        <div className="d-flex align-items-center gap-2 flex-grow-1" style={{ maxWidth: "360px" }}>
+                          <input
+                            type="text"
+                            className="form-control form-control-sm"
+                            placeholder={`Search ${
+                              FACILITY_CATEGORIES.find((c) => c.key === activeFacilityTab)?.label || "facilities"
+                            }...`}
+                            value={facilitySearch}
+                            onChange={(e) => setFacilitySearch(e.target.value)}
+                          />
+                          {facilitySearch && (
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-outline-secondary"
+                              onClick={() => setFacilitySearch("")}
+                            >
+                              Clear
+                            </button>
+                          )}
+                        </div>
+                        <div className="d-flex align-items-center gap-2 flex-wrap">
+                          <button
+                            type="button"
+                            className={`btn btn-sm ${onlyShowAssigned ? "btn-primary" : "btn-outline-secondary"}`}
+                            onClick={() => setOnlyShowAssigned((prev) => !prev)}
+                            title="Filter to show only assigned/marked facilities"
+                          >
+                            {onlyShowAssigned
+                              ? "Showing Marked Only"
+                              : `Marked Only (${assignedFacilityIds[activeFacilityTab]?.length || 0})`}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline-primary"
+                            onClick={() => handleSelectAllCategory(activeFacilityTab, true)}
+                          >
+                            Select All
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline-secondary"
+                            onClick={() => handleSelectAllCategory(activeFacilityTab, false)}
+                          >
+                            Deselect All
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Facility Checkbox Cards */}
+                      {(() => {
+                        const currentList = allFacilities[activeFacilityTab] || [];
+                        const q = (facilitySearch || "").toLowerCase().trim();
+                        let filtered = currentList.filter((fac) => {
+                          if (!q) return true;
+                          return (
+                            fac.name?.toLowerCase().includes(q) ||
+                            fac.town?.toLowerCase().includes(q) ||
+                            fac.country_name?.toLowerCase().includes(q) ||
+                            fac.email?.toLowerCase().includes(q) ||
+                            fac.phone?.toLowerCase().includes(q) ||
+                            fac.contact_person?.toLowerCase().includes(q) ||
+                            fac.warehouse_number?.toLowerCase().includes(q)
+                          );
+                        });
+
+                        if (onlyShowAssigned) {
+                          filtered = filtered.filter((fac) =>
+                            (assignedFacilityIds[activeFacilityTab] || []).some(
+                              (id) => Number(id) === Number(fac.id)
+                            )
+                          );
+                        }
+
+                        if (filtered.length === 0) {
+                          return (
+                            <div className="text-center py-5 text-muted border rounded bg-light">
+                              <p className="mb-0 fw-semibold">
+                                {onlyShowAssigned
+                                  ? "No marked facilities in this category."
+                                  : facilitySearch
+                                  ? "No facilities match your search."
+                                  : "No facilities available in this category."}
+                              </p>
+                            </div>
+                          );
+                        }
+
+                        return (
+                          <div className="row g-2">
+                            {filtered.map((fac) => {
+                              const isChecked = (
+                                assignedFacilityIds[activeFacilityTab] || []
+                              ).some((id) => Number(id) === Number(fac.id));
+
+                              return (
+                                <div className="col-12 col-md-6" key={fac.id}>
+                                  <div
+                                    onClick={() => handleToggleFacility(activeFacilityTab, fac.id)}
+                                    className={`p-3 rounded border h-100 d-flex align-items-start gap-2 ${
+                                      isChecked
+                                        ? "border-primary"
+                                        : "border-light"
+                                    }`}
+                                    style={{
+                                      cursor: "pointer",
+                                      transition: "all 0.15s ease",
+                                      backgroundColor: isChecked ? "#f0f6ff" : "#ffffff",
+                                      boxShadow: isChecked
+                                        ? "0 0 0 2px rgba(13, 110, 253, 0.4)"
+                                        : "0 1px 3px rgba(0,0,0,0.05)",
+                                    }}
+                                  >
+                                    <input
+                                      type="checkbox"
+                                      className="form-check-input mt-1"
+                                      checked={isChecked}
+                                      onClick={(e) => e.stopPropagation()}
+                                      onChange={(e) => {
+                                        e.stopPropagation();
+                                        handleToggleFacility(activeFacilityTab, fac.id);
+                                      }}
+                                      style={{ cursor: "pointer", flexShrink: 0 }}
+                                    />
+                                    <div className="flex-grow-1">
+                                      <div className="d-flex justify-content-between align-items-start flex-wrap gap-1">
+                                        <span
+                                          className="fw-bold"
+                                          style={{ color: isChecked ? "#0d6efd" : "#1b2245" }}
+                                        >
+                                          {fac.name}
+                                        </span>
+                                        <div className="d-flex align-items-center gap-1">
+                                          {isChecked && (
+                                            <span
+                                              className="badge bg-primary"
+                                              style={{ fontSize: "10px" }}
+                                            >
+                                              ✓ Marked
+                                            </span>
+                                          )}
+                                          {fac.country_name && (
+                                            <span
+                                              className="badge bg-secondary"
+                                              style={{ fontSize: "10px" }}
+                                            >
+                                              {fac.country_name}
+                                            </span>
+                                          )}
+                                        </div>
+                                      </div>
+                                      <div
+                                        className="text-muted mt-1"
+                                        style={{ fontSize: "12px", lineHeight: "1.3" }}
+                                      >
+                                        {fac.town && <div>Town/City: {fac.town}</div>}
+                                        {fac.warehouse_number && <div>Code: {fac.warehouse_number}</div>}
+                                        {fac.email && <div>Email: {fac.email}</div>}
+                                        {fac.phone && <div>Phone: {fac.phone}</div>}
+                                        {fac.contact_person && <div>Contact: {fac.contact_person}</div>}
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        );
+                      })()}
+
+                      {/* Total Assigned Summary Bar */}
+                      <div className="mt-4 p-2 px-3 bg-light rounded d-flex justify-content-between align-items-center flex-wrap gap-2 small border">
+                        <span className="text-muted">
+                          Total Assigned:{" "}
+                          <strong className="text-primary">
+                            {Object.values(assignedFacilityIds).reduce(
+                              (sum, arr) => sum + (arr?.length || 0),
+                              0
+                            )}{" "}
+                            facilities
+                          </strong>
+                        </span>
+                        <div className="d-flex gap-2 text-muted flex-wrap">
+                          <span>Warehouses: <strong>{assignedFacilityIds.warehouses?.length || 0}</strong></span>
+                          <span>|</span>
+                          <span>Customs: <strong>{assignedFacilityIds.customs_agents?.length || 0}</strong></span>
+                          <span>|</span>
+                          <span>Forwarders: <strong>{assignedFacilityIds.freight_forwarders?.length || 0}</strong></span>
+                          <span>|</span>
+                          <span>Groupage: <strong>{assignedFacilityIds.groupage_handlers?.length || 0}</strong></span>
+                          <span>|</span>
+                          <span>Transporters: <strong>{assignedFacilityIds.transporters?.length || 0}</strong></span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="custom-modal-footer supplier-modal-footer pt-3 d-flex justify-content-end gap-2">
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => setIsFacilitiesModalOpen(false)}
+                    disabled={savingFacilities}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className="blueBtn d-flex align-items-center gap-2"
+                    onClick={handleSaveFacilities}
+                    disabled={savingFacilities || facilitiesLoading}
+                  >
+                    {savingFacilities && (
+                      <span
+                        className="spinner-border spinner-border-sm"
+                        role="status"
+                        aria-hidden="true"
+                      ></span>
+                    )}
+                    Save Facility Assignments
                   </button>
                 </div>
               </div>

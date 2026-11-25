@@ -556,6 +556,8 @@ export default function ShippingEstimate() {
             <option value="USD">USD</option>
             <option value="INR">INR</option>
             <option value="EURO">EURO</option>
+            <option value="CNY">CNY</option>
+            <option value="RMB">RMB</option>
           </select>
         </td>
         <td>
@@ -1810,7 +1812,7 @@ export default function ShippingEstimate() {
                                           <strong>Hazardous</strong>
                                         </p>
                                         <p style={{ fontSize: 13, marginBottom: "unset", marginTop: 2 }}>
-                                          {getdata.hazardous?.toLowerCase() === "no"
+                                          {getdata.Hazardous?.toLowerCase() === "no"
                                             ? "No"
                                             : getdata.hazard_type}
                                         </p>
@@ -1856,7 +1858,7 @@ export default function ShippingEstimate() {
                                         </p>
                                       </div>
 
-                                       <div
+                                      <div
                                         style={{
                                           display: "flex",
                                           justifyContent: "space-between",
@@ -1985,6 +1987,8 @@ export default function ShippingEstimate() {
                                           <option value="USD">USD</option>
                                           <option value="INR">INR</option>
                                           <option value="EURO">EURO</option>
+                                          <option value="CNY">CNY</option>
+                                          <option value="RMB">RMB</option>
                                         </select>
                                       </div>
                                     </td>

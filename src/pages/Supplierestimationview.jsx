@@ -1020,7 +1020,7 @@ export default function Supplierestimationview() {
                                 marginTop: 10,
                               }}
                             >
-                              {freight?.company_address?.company_name || ""}<br/>
+                              {freight?.company_address?.company_name || ""}<br />
                               {freight?.company_address?.address_line || ""}
                             </p>
                             <p>
@@ -1413,6 +1413,8 @@ export default function Supplierestimationview() {
                                         <option value="USD">USD</option>
                                         <option value="INR">INR</option>
                                         <option value="EURO">EURO</option>
+                                        <option value="CNY">CNY</option>
+                                        <option value="RMB">RMB</option>
                                       </select>
                                     </div>
                                   </td>
@@ -1818,6 +1820,8 @@ export default function Supplierestimationview() {
                                 <option value="USD">USD</option>
                                 <option value="INR">INR</option>
                                 <option value="EURO">EURO</option>
+                                <option value="CNY">CNY</option>
+                                <option value="RMB">RMB</option>
                               </select>
                             </td>
                             <td>
@@ -2045,6 +2049,8 @@ export default function Supplierestimationview() {
                                 <option value="USD">USD</option>
                                 <option value="INR">INR</option>
                                 <option value="EURO">EURO</option>
+                                <option value="CNY">CNY</option>
+                                <option value="RMB">RMB</option>
                               </select>
                             </td>
                             <td>
@@ -2272,6 +2278,8 @@ export default function Supplierestimationview() {
                                 <option value="USD">USD</option>
                                 <option value="INR">INR</option>
                                 <option value="EURO">EURO</option>
+                                <option value="CNY">CNY</option>
+                                <option value="RMB">RMB</option>
                               </select>
                             </td>
                             <td>
@@ -2499,6 +2507,8 @@ export default function Supplierestimationview() {
                                 <option value="USD">USD</option>
                                 <option value="INR">INR</option>
                                 <option value="EURO">EURO</option>
+                                <option value="CNY">CNY</option>
+                                <option value="RMB">RMB</option>
                               </select>
                             </td>
                             <td>
@@ -2726,6 +2736,8 @@ export default function Supplierestimationview() {
                                 <option value="USD">USD</option>
                                 <option value="INR">INR</option>
                                 <option value="EURO">EURO</option>
+                                <option value="CNY">CNY</option>
+                                <option value="RMB">RMB</option>
                               </select>
                             </td>
                             <td>
@@ -2953,6 +2965,8 @@ export default function Supplierestimationview() {
                                 <option value="USD">USD</option>
                                 <option value="INR">INR</option>
                                 <option value="EURO">EURO</option>
+                                <option value="CNY">CNY</option>
+                                <option value="RMB">RMB</option>
                               </select>
                             </td>
                             <td>
@@ -3182,7 +3196,7 @@ export default function Supplierestimationview() {
           </div>
         </div>
       </div>
-      
+
     </>
   );
 }
