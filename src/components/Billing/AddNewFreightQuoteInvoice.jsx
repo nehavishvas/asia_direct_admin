@@ -149,6 +149,9 @@ export default function AddNewFreightQuoteInvoice() {
   const [openmodal2, setOpenmodal2] = useState(false);
   const [orderList, setOrderList] = useState([]);
   const [selectedOrder, setSelectedOrder] = useState("");
+  const [freightList, setFreightList] = useState([]);
+  const [selectedFreight, setSelectedFreight] = useState("");
+  const [freightSearch, setFreightSearch] = useState("");
 
   const [selected, setSelected] = useState("");
   const [selectedSupplier, setSelectedSupplier] = useState("");
@@ -161,6 +164,7 @@ export default function AddNewFreightQuoteInvoice() {
   const [transitRows, setTransitRows] = useState([]);
   const [destinationRows, setDestinationRows] = useState([]);
   const [adminRows, setAdminRows] = useState([]);
+  const [vesselHandlingRows, setVesselHandlingRows] = useState([]);
   const [customsRows, setCustomsRows] = useState([]);
 
   const [originDropdown, setOriginDropdown] = useState([]);
@@ -168,6 +172,7 @@ export default function AddNewFreightQuoteInvoice() {
   const [transitDropdown, setTransitDropdown] = useState([]);
   const [destinationDropdown, setDestinationDropdown] = useState([]);
   const [adminDropdown, setAdminDropdown] = useState([]);
+  const [vesselHandlingDropdown, setVesselHandlingDropdown] = useState([]);
   const [customsDropdown, setCustomsDropdown] = useState([]);
 
   const copyInvoiceData = location?.state?.copyInvoiceData;
@@ -208,53 +213,39 @@ export default function AddNewFreightQuoteInvoice() {
       });
   };
 
-  const handleOpenOrderModal = async () => {
+  const handleOpenFreightModal = async () => {
     try {
-      const response = await axios.get(`${process.env.REACT_APP_BASE_URL}getFreightOrderList`);
+      const response = await axios.get(`${process.env.REACT_APP_BASE_URL}getFreightNumberList`);
       if (response.data && response.data.success) {
-        setOrderList(response.data.data || []);
+        setFreightList(response.data.data || []);
+        setFreightSearch("");
         setOpenmodal2(true);
       } else {
-        toast.error("Failed to load order list");
+        toast.error("Failed to load freight list");
       }
     } catch (error) {
-      console.error("Error fetching order list:", error);
-      toast.error("Something went wrong while fetching orders");
+      console.error("Error fetching freight list:", error);
+      toast.error("Something went wrong while fetching freight list");
     }
   };
 
-  const handleSelectOrder = async (orderId) => {
-    if (!orderId) return;
-    setSelectedOrder(orderId);
+  const handleSelectFreight = async (freightId) => {
+    if (!freightId) return;
+    const fId = parseInt(freightId);
+    setSelectedFreight(fId);
+    setSelected(fId);
     try {
-      const response = await axios.post(
-        `${process.env.REACT_APP_BASE_URL}OrderDetailsById`,
-        { orderId: parseInt(orderId) }
-      );
-      if (response.data && response.data.success && response.data.data && response.data.data.length > 0) {
-        const orderInfo = response.data.data[0];
-        if (orderInfo.freight_id && parseInt(orderInfo.freight_id) !== 0) {
-          apidataget(orderInfo.freight_id, orderInfo);
-        } else {
-          setGetdata(orderInfo);
-          setSelected(0);
-          setFreight((prev) => ({
-            ...prev,
-            chargable_rate: orderInfo.chargable_rate ? formatValue(orderInfo.chargable_rate, 3) : (orderInfo.chargeable ? formatValue(orderInfo.chargeable, 3) : ""),
-            chargeable_unit: orderInfo.chargeable_unit || prev.chargeable_unit || "",
-          }));
-          initializeDefaultRows();
-        }
-      } else {
-        toast.error("Failed to fetch order details");
-      }
+      await apidataget(fId);
     } catch (error) {
-      console.error("Error fetching order details:", error);
-      toast.error("Something went wrong while fetching order details");
+      console.error("Error fetching freight details:", error);
+      toast.error("Something went wrong while fetching freight details");
     } finally {
       setOpenmodal2(false);
     }
   };
+
+  const handleOpenOrderModal = handleOpenFreightModal;
+  const handleSelectOrder = handleSelectFreight;
 
   const fetchDropdowns = async () => {
     const chargeTypes = [
@@ -263,6 +254,7 @@ export default function AddNewFreightQuoteInvoice() {
       { type: "Transit Charges", setter: setTransitDropdown },
       { type: "Destination Charges", setter: setDestinationDropdown },
       { type: "Admin Charges", setter: setAdminDropdown },
+      { type: "Vessel Handling Charges", setter: setVesselHandlingDropdown },
       { type: "Customs Charges", setter: setCustomsDropdown },
     ];
 
@@ -300,97 +292,25 @@ export default function AddNewFreightQuoteInvoice() {
 
         setGetdata(mergedData);
         setSelected(freightId);
+        setSelectedFreight(freightId);
         setOpenmodal(false);
 
         const chargeable = freightObj.chargable_rate || freightObj.chargeable || "";
+        const chargeableUnit = freightObj.chargeable_unit || "";
         setFreight((prev) => ({
           ...prev,
-          chargable_rate: chargeable ? formatValue(chargeable, 3) : "",
+          chargable_rate: chargeable ? formatValue(chargeable, 3) : prev.chargable_rate,
+          chargeable_unit: chargeableUnit || prev.chargeable_unit || "",
+          customer_invoice_no: prev.customer_invoice_no || "",
+          client_id: freightObj.client_id || freightObj.user_id || prev.client_id,
+          client_name: freightObj.client_name || freightObj.full_name || prev.client_name,
         }));
 
-        if (freightId) {
-          getFreightQuoteInvoiceByFreight(freightId);
-        }
+        initializeDefaultRows();
       }
     } catch (error) {
       console.error("Error fetching freight details:", error);
       toast.error("Failed to load freight details");
-    }
-  };
-
-  const getFreightQuoteInvoiceByFreight = async (freightId) => {
-    try {
-      // Replaced incorrect endpoint logic to target GetNewFreightQuoteInvoiceById exclusively
-      const response = await axios.post(
-        `${process.env.REACT_APP_BASE_URL}GetNewFreightQuoteInvoiceById`,
-        {
-          quote_invoice_id: null,
-          freight_id: parseInt(freightId)
-        }
-      );
-      if (response.data && response.data.success && response.data.data) {
-        const rawData = response.data.data;
-        const invoiceData = Array.isArray(rawData) ? rawData[0] : rawData;
-        if (invoiceData) {
-          setFreight((prev) => ({
-            ...prev,
-            customer_invoice_no: invoiceData.customer_invoice_no || prev.customer_invoice_no,
-            invoice_for_country: getCountry(invoiceData.invoice_for_country, invoiceData.company_address) || prev.invoice_for_country,
-            final_base_currency: invoiceData.final_base_currency || prev.final_base_currency,
-            chargable_rate: invoiceData.chargeable !== undefined ? formatValue(invoiceData.chargeable, 3) : prev.chargable_rate,
-            company_id: invoiceData.company_id || invoiceData.company_address?.id || prev.company_id,
-            company_address: invoiceData.company_address || prev.company_address,
-            client_id: invoiceData.client_id || prev.client_id,
-            client_name: invoiceData.client_name || prev.client_name,
-            quote_type: invoiceData.quote_type || prev.quote_type,
-            freight_quote_estimate_id: invoiceData.freight_quote_estimate_id || null,
-            quote_validity: invoiceData.quote_validity || prev.quote_validity,
-            payment_terms: invoiceData.payment_terms || prev.payment_terms,
-          }));
-
-          const items = invoiceData.components || [];
-          if (items.length > 0) {
-            const mappedComponents = items.map((c) => ({
-              id: c.id || Date.now() + Math.random(),
-              db_id: c.id,
-              admin_frieght_component_id: c.admin_frieght_component_id || "",
-              description: c.description || c.component_description || "",
-              qty: c.qty !== null && c.qty !== undefined ? c.qty : "",
-              currency: c.currency || "Select",
-              cost: c.cost !== null && c.cost !== undefined ? formatValue(c.cost, 2) : "",
-              unitType: c.unit_type || "Select",
-              gp_percent: c.gp_percent !== null && c.gp_percent !== undefined ? c.gp_percent : "",
-              sales_price: c.sales_price !== null && c.sales_price !== undefined ? formatValue(c.sales_price, 2) : "",
-              roe: c.roe !== null && c.roe !== undefined ? formatValue(c.roe, 4) : "",
-              vatTyp: c.vat_type !== null && c.vat_type !== undefined ? getVatLabel(c.vat_type) : "",
-              vat: c.vat !== null && c.vat !== undefined ? formatValue(c.vat, 2) : "",
-              discPercent: c.disc_percent !== null && c.disc_percent !== undefined ? formatValue(c.disc_percent, 2, true) : "",
-              comment: c.comment || "",
-              name: c.name || c.section_name || ""
-            }));
-
-            const filterBySection = (name) => {
-              return mappedComponents.filter((c) => c.name.toLowerCase().includes(name.toLowerCase()));
-            };
-
-            setOriginRows(filterBySection("Origin Charges"));
-            setFreightRows(filterBySection("Freight Charges"));
-            setTransitRows(filterBySection("Transit Charges"));
-            setDestinationRows(filterBySection("Destination Charges"));
-            setAdminRows(filterBySection("Admin Charges"));
-            setCustomsRows(filterBySection("Customs Charges"));
-          } else {
-            initializeDefaultRows();
-          }
-        } else {
-          initializeDefaultRows();
-        }
-      } else {
-        initializeDefaultRows();
-      }
-    } catch (error) {
-      console.error("Error loading invoice by freight:", error);
-      initializeDefaultRows();
     }
   };
 
@@ -457,6 +377,7 @@ export default function AddNewFreightQuoteInvoice() {
             setTransitRows(filterBySection("Transit Charges"));
             setDestinationRows(filterBySection("Destination Charges"));
             setAdminRows(filterBySection("Admin Charges"));
+            setVesselHandlingRows(filterBySection("Vessel Handling Charges"));
             setCustomsRows(filterBySection("Customs Charges"));
           } else {
             initializeDefaultRows();
@@ -474,6 +395,7 @@ export default function AddNewFreightQuoteInvoice() {
     setTransitRows([]);
     setDestinationRows([]);
     setAdminRows([]);
+    setVesselHandlingRows([]);
     setCustomsRows([]);
   };
 
@@ -692,6 +614,20 @@ export default function AddNewFreightQuoteInvoice() {
   }, [adminDropdown, adminRows.length]);
 
   useEffect(() => {
+    if (vesselHandlingDropdown.length > 0 && vesselHandlingRows.length > 0) {
+      setVesselHandlingRows(prev => prev.map(row => {
+        if (!row.admin_frieght_component_id && row.description && row.description !== "Note") {
+          const comp = vesselHandlingDropdown.find(d => d.description === row.description || d.code === row.description);
+          if (comp) {
+            return { ...row, admin_frieght_component_id: comp.admin_frieght_component_id };
+          }
+        }
+        return row;
+      }));
+    }
+  }, [vesselHandlingDropdown, vesselHandlingRows.length]);
+
+  useEffect(() => {
     if (customsDropdown.length > 0 && customsRows.length > 0) {
       setCustomsRows(prev => prev.map(row => {
         if (!row.admin_frieght_component_id && row.description && row.description !== "Note") {
@@ -747,6 +683,13 @@ export default function AddNewFreightQuoteInvoice() {
   const totaAdminransit = adminRowsData.reduce((sum, item) => sum + item.calc.tCost, 0);
   const totalAdminnsitRoe = adminRowsData.reduce((sum, item) => sum + item.calc.finalAmt, 0);
 
+  const vesselHandlingRowsData = vesselHandlingRows.map((row) => ({
+    row,
+    calc: calculateRowData(row),
+  }));
+  const vesselHandlingTotalTCost = vesselHandlingRowsData.reduce((sum, item) => sum + item.calc.tCost, 0);
+  const vesselHandlingTotalFinalAmt = vesselHandlingRowsData.reduce((sum, item) => sum + item.calc.finalAmt, 0);
+
   const customsRowsData = customsRows.map((row) => ({
     row,
     calc: calculateRowData(row),
@@ -756,6 +699,7 @@ export default function AddNewFreightQuoteInvoice() {
 
   const sumofall =
     totaAdminransit +
+    vesselHandlingTotalTCost +
     totalChaDestinationTransit +
     totalChageswithOuTransit +
     totalChageswithOutExchangeinsurance +
@@ -763,6 +707,7 @@ export default function AddNewFreightQuoteInvoice() {
 
   const sumofRoe =
     totalAdminnsitRoe +
+    vesselHandlingTotalFinalAmt +
     totalChaDestinationTransitRoe +
     transitRoe +
     totalChangeRoeOriginaftercalcuinsurance +
@@ -774,11 +719,12 @@ export default function AddNewFreightQuoteInvoice() {
     transitRowsData.reduce((sum, item) => sum + item.calc.inclusive, 0) +
     destinationRowsData.reduce((sum, item) => sum + item.calc.inclusive, 0) +
     adminRowsData.reduce((sum, item) => sum + item.calc.inclusive, 0) +
+    vesselHandlingRowsData.reduce((sum, item) => sum + item.calc.inclusive, 0) +
     customsRowsData.reduce((sum, item) => sum + item.calc.inclusive, 0);
 
   const estimateCalculate = async () => {
     if (selected === "" || selected === undefined || selected === null) {
-      toast.error("Please select an order first.");
+      toast.error("Please select a freight first.");
       return;
     }
     // if (!selectedSupplier) {
@@ -832,6 +778,9 @@ export default function AddNewFreightQuoteInvoice() {
       });
       adminRowsData.forEach(({ row, calc }) => {
         if (row.description) allComponents.push(mapRowToComponent(row, calc, "Admin Charges"));
+      });
+      vesselHandlingRowsData.forEach(({ row, calc }) => {
+        if (row.description) allComponents.push(mapRowToComponent(row, calc, "Vessel Handling Charges"));
       });
       customsRowsData.forEach(({ row, calc }) => {
         if (row.description) allComponents.push(mapRowToComponent(row, calc, "Customs Charges"));
@@ -922,7 +871,7 @@ export default function AddNewFreightQuoteInvoice() {
     return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString("en-GB");
   };
 
-  const renderRowsForSection = (rowsData, rowsState, setter, dropdownOptions, sectionTitle, totalTCost, totalFinalAmt) => {
+  const renderRowsForSection = (rowsData, setter, dropdownOptions, sectionTitle, totalTCost, totalFinalAmt) => {
     return (
       <>
         <tr className="estimate-section-row">
@@ -949,20 +898,14 @@ export default function AddNewFreightQuoteInvoice() {
               >
                 <option value="">Select</option>
                 <option value="Note">Note</option>
-                {dropdownOptions.map((item) => {
-                  const isAlreadySelected = rowsState.some(
-                    (r) => r.admin_frieght_component_id === item.admin_frieght_component_id && r.id !== row.id
-                  );
-                  return (
-                    <option
-                      key={item.admin_frieght_component_id}
-                      value={item.admin_frieght_component_id}
-                      disabled={isAlreadySelected}
-                    >
-                      {item.code ? `${item.code} - ${item.description}` : item.description}
-                    </option>
-                  );
-                })}
+                {dropdownOptions.map((item) => (
+                  <option
+                    key={item.admin_frieght_component_id}
+                    value={item.admin_frieght_component_id}
+                  >
+                    {item.code ? `${item.code} - ${item.description}` : item.description}
+                  </option>
+                ))}
               </select>
             </td>
             <td>
@@ -1210,24 +1153,37 @@ export default function AddNewFreightQuoteInvoice() {
         <div className="custom-modal">
           <div className="custom-modal-content">
             <div className="custom-modal-header">
-              <h5 className="bold">Select Order</h5>
+              <h5 className="bold">Select Freight</h5>
               <button className="btn-close" onClick={() => setOpenmodal2(false)}>
                 <CloseIcon />
               </button>
             </div>
             <div className="custom-modal-body">
               <div style={{ margin: "20px" }}>
+                <input
+                  type="text"
+                  className="form-control mb-3"
+                  placeholder="Search Freight Number..."
+                  value={freightSearch}
+                  onChange={(e) => setFreightSearch(e.target.value)}
+                  autoFocus
+                />
                 <select
                   className="form-select"
-                  value={selectedOrder}
-                  onChange={(e) => handleSelectOrder(e.target.value)}
+                  value={selectedFreight || selected || ""}
+                  onChange={(e) => handleSelectFreight(e.target.value)}
                 >
-                  <option value="">Select Order</option>
-                  {orderList.map((item) => (
-                    <option key={item.order_id} value={item.order_id}>
-                      {item.order_number}
-                    </option>
-                  ))}
+                  <option value="">Select Freight</option>
+                  {freightList
+                    .filter((item) =>
+                      !freightSearch ||
+                      item.freight_number?.toLowerCase().includes(freightSearch.toLowerCase())
+                    )
+                    .map((item) => (
+                      <option key={item.freight_id} value={item.freight_id}>
+                        {item.freight_number}
+                      </option>
+                    ))}
                 </select>
                 <br />
               </div>
@@ -1246,8 +1202,8 @@ export default function AddNewFreightQuoteInvoice() {
             <div className="d-flex gap-3 align-items-center blueText">
               <i onClick={downloadPDF1} className="fa fa-download" style={{ cursor: "pointer" }} aria-hidden="true"></i>
 
-              <button onClick={handleOpenOrderModal} className="blueBtn">
-                Select Order
+              <button onClick={handleOpenFreightModal} className="blueBtn">
+                Select Freight
               </button>
               <button onClick={andndndn} className="blueBtn">
                 Select Supplier
@@ -1361,11 +1317,13 @@ export default function AddNewFreightQuoteInvoice() {
                             <td style={{ padding: "0px 10px" }}>
                               <div className="d-flex justify-content-between my-1">
                                 <strong>Commodity</strong>
-                                <span>{getdata?.commodity || getdata?.commodity || "-"}</span>
+                                <span>{getdata?.commodity_name || getdata?.commodity || "-"}</span>
                               </div>
                               <div className="d-flex justify-content-between my-1">
                                 <strong>Hazardous</strong>
-                                <span>{getdata.hazardous?.toLowerCase() === "no" ? "No" : (getdata.hazard_type || getdata.hazardous || "-")}</span>
+                                <span>{getdata.hazardous?.toLowerCase() === "no"
+                                  ? "No"
+                                  : getdata.hazardous?.toLowerCase() === "yes" ? "Yes" : "-"}</span>
                               </div>
                               <div className="d-flex justify-content-between my-1">
                                 <strong>No. of Packages</strong>
@@ -1725,12 +1683,13 @@ export default function AddNewFreightQuoteInvoice() {
                     </tr>
                   </thead>
                   <tbody>
-                    {renderRowsForSection(originRowsData, originRows, setOriginRows, originDropdown, "Origin Charges", totalChageswithOutExchange, totalChangeRoeOrigin)}
-                    {renderRowsForSection(freightRowsData, freightRows, setFreightRows, freightDropdown, "Freight Charges", totalChageswithOutExchangeinsurance, totalChangeRoeOriginaftercalcuinsurance)}
-                    {renderRowsForSection(transitRowsData, transitRows, setTransitRows, transitDropdown, "Transit Charges", totalChageswithOuTransit, transitRoe)}
-                    {renderRowsForSection(destinationRowsData, destinationRows, setDestinationRows, destinationDropdown, "Destination Charges", totalChaDestinationTransit, totalChaDestinationTransitRoe)}
-                    {renderRowsForSection(adminRowsData, adminRows, setAdminRows, adminDropdown, "Admin Charges", totaAdminransit, totalAdminnsitRoe)}
-                    {renderRowsForSection(customsRowsData, customsRows, setCustomsRows, customsDropdown, "Customs Charges", customsTotalTCost, customsTotalFinalAmt)}
+                    {renderRowsForSection(originRowsData, setOriginRows, originDropdown, "Origin Charges", totalChageswithOutExchange, totalChangeRoeOrigin)}
+                    {renderRowsForSection(freightRowsData, setFreightRows, freightDropdown, "Freight Charges", totalChageswithOutExchangeinsurance, totalChangeRoeOriginaftercalcuinsurance)}
+                    {renderRowsForSection(transitRowsData, setTransitRows, transitDropdown, "Transit Charges", totalChageswithOuTransit, transitRoe)}
+                    {renderRowsForSection(destinationRowsData, setDestinationRows, destinationDropdown, "Destination Charges", totalChaDestinationTransit, totalChaDestinationTransitRoe)}
+                    {renderRowsForSection(adminRowsData, setAdminRows, adminDropdown, "Admin Charges", totaAdminransit, totalAdminnsitRoe)}
+                    {renderRowsForSection(vesselHandlingRowsData, setVesselHandlingRows, vesselHandlingDropdown, "Vessel Handling Charges", vesselHandlingTotalTCost, vesselHandlingTotalFinalAmt)}
+                    {renderRowsForSection(customsRowsData, setCustomsRows, customsDropdown, "Customs Charges", customsTotalTCost, customsTotalFinalAmt)}
 
                     <tr>
                       <td colSpan={6}>
@@ -1760,7 +1719,6 @@ export default function AddNewFreightQuoteInvoice() {
           </div>
         </div>
       </div>
-
     </>
   );
 }

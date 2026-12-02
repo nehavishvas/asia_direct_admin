@@ -68,7 +68,7 @@ const style1 = {
 export default function WarehouseOrder() {
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
-  const [sortOrder, setSortOrder] = useState("oldest");
+  const [sortOrder, setSortOrder] = useState("newest");
   const [activeTab, setActiveTab] = useState("In Store");
   const [counts, setCounts] = useState({ inStore: 0, out: 0, batchAssigned: 0, batchNotAssigned: 0 });
   const [data, setData] = useState([]);

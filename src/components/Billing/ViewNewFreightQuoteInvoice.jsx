@@ -139,6 +139,7 @@ export default function ViewNewFreightQuoteInvoice({ hiddenPrintItem, onPrintCom
   const [transitDropdown, setTransitDropdown] = useState([]);
   const [destinationDropdown, setDestinationDropdown] = useState([]);
   const [adminDropdown, setAdminDropdown] = useState([]);
+  const [vesselHandlingDropdown, setVesselHandlingDropdown] = useState([]);
   const [customsDropdown, setCustomsDropdown] = useState([]);
 
   // Dynamic Rows state
@@ -147,6 +148,7 @@ export default function ViewNewFreightQuoteInvoice({ hiddenPrintItem, onPrintCom
   const [transitRows, setTransitRows] = useState([]);
   const [destinationRows, setDestinationRows] = useState([]);
   const [adminRows, setAdminRows] = useState([]);
+  const [vesselHandlingRows, setVesselHandlingRows] = useState([]);
   const [customsRows, setCustomsRows] = useState([]);
 
   const viewItem = hiddenPrintItem || location.state?.item;
@@ -170,6 +172,7 @@ export default function ViewNewFreightQuoteInvoice({ hiddenPrintItem, onPrintCom
       { type: "Transit Charges", setter: setTransitDropdown },
       { type: "Destination Charges", setter: setDestinationDropdown },
       { type: "Admin Charges", setter: setAdminDropdown },
+      { type: "Vessel Handling Charges", setter: setVesselHandlingDropdown },
       { type: "Customs Charges", setter: setCustomsDropdown },
     ];
 
@@ -273,6 +276,7 @@ export default function ViewNewFreightQuoteInvoice({ hiddenPrintItem, onPrintCom
             setTransitRows(filterBySection("Transit Charges"));
             setDestinationRows(filterBySection("Destination Charges"));
             setAdminRows(filterBySection("Admin Charges"));
+            setVesselHandlingRows(filterBySection("Vessel Handling Charges"));
             setCustomsRows(filterBySection("Customs Charges"));
           } else {
             initializeDefaultRows();
@@ -293,6 +297,7 @@ export default function ViewNewFreightQuoteInvoice({ hiddenPrintItem, onPrintCom
     setTransitRows([]);
     setDestinationRows([]);
     setAdminRows([]);
+    setVesselHandlingRows([]);
     setCustomsRows([]);
   };
 
@@ -387,6 +392,11 @@ export default function ViewNewFreightQuoteInvoice({ hiddenPrintItem, onPrintCom
     adminRowsData.forEach(({ row, calc }) => {
       if (row.description) {
         allComponents.push({ ...mapRowToComponent(row, calc), name: "Admin Charges" });
+      }
+    });
+    vesselHandlingRowsData.forEach(({ row, calc }) => {
+      if (row.description) {
+        allComponents.push({ ...mapRowToComponent(row, calc), name: "Vessel Handling Charges" });
       }
     });
     customsRowsData.forEach(({ row, calc }) => {
@@ -522,6 +532,13 @@ export default function ViewNewFreightQuoteInvoice({ hiddenPrintItem, onPrintCom
   const totaAdminransit = adminRowsData.reduce((sum, item) => sum + item.calc.tCost, 0);
   const totalAdminnsitRoe = adminRowsData.reduce((sum, item) => sum + item.calc.finalAmt, 0);
 
+  const vesselHandlingRowsData = vesselHandlingRows.map((row) => ({
+    row,
+    calc: calculateRowData(row),
+  }));
+  const vesselHandlingTotalTCost = vesselHandlingRowsData.reduce((sum, item) => sum + item.calc.tCost, 0);
+  const vesselHandlingTotalFinalAmt = vesselHandlingRowsData.reduce((sum, item) => sum + item.calc.finalAmt, 0);
+
   const customsRowsData = customsRows.map((row) => ({
     row,
     calc: calculateRowData(row),
@@ -531,6 +548,7 @@ export default function ViewNewFreightQuoteInvoice({ hiddenPrintItem, onPrintCom
 
   const sumofall =
     totaAdminransit +
+    vesselHandlingTotalTCost +
     totalChaDestinationTransit +
     totalChageswithOuTransit +
     totalChageswithOutExchangeinsurance +
@@ -538,6 +556,7 @@ export default function ViewNewFreightQuoteInvoice({ hiddenPrintItem, onPrintCom
 
   const sumofRoe =
     totalAdminnsitRoe +
+    vesselHandlingTotalFinalAmt +
     totalChaDestinationTransitRoe +
     transitRoe +
     totalChangeRoeOriginaftercalcuinsurance +
@@ -549,6 +568,7 @@ export default function ViewNewFreightQuoteInvoice({ hiddenPrintItem, onPrintCom
     transitRowsData.reduce((sum, item) => sum + item.calc.inclusive, 0) +
     destinationRowsData.reduce((sum, item) => sum + item.calc.inclusive, 0) +
     adminRowsData.reduce((sum, item) => sum + item.calc.inclusive, 0) +
+    vesselHandlingRowsData.reduce((sum, item) => sum + item.calc.inclusive, 0) +
     customsRowsData.reduce((sum, item) => sum + item.calc.inclusive, 0);
 
   const renderRowsForSection = (rowsData, dropdownOptions, sectionTitle, totalTCost, totalFinalAmt) => {
@@ -1313,6 +1333,7 @@ export default function ViewNewFreightQuoteInvoice({ hiddenPrintItem, onPrintCom
                     {renderRowsForSection(transitRowsData, transitDropdown, "Transit Charges", totalChageswithOuTransit, transitRoe)}
                     {renderRowsForSection(destinationRowsData, destinationDropdown, "Destination Charges", totalChaDestinationTransit, totalChaDestinationTransitRoe)}
                     {renderRowsForSection(adminRowsData, adminDropdown, "Admin Charges", totaAdminransit, totalAdminnsitRoe)}
+                    {renderRowsForSection(vesselHandlingRowsData, vesselHandlingDropdown, "Vessel Handling Charges", vesselHandlingTotalTCost, vesselHandlingTotalFinalAmt)}
                     {renderRowsForSection(customsRowsData, customsDropdown, "Customs Charges", customsTotalTCost, customsTotalFinalAmt)}
 
                     <tr>

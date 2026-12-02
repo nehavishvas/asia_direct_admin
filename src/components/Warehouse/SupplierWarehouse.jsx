@@ -258,6 +258,15 @@ export default function SupplierWarehouse() {
     const selectedData = data.find((item) => item.id === order_id);
     console.log(selectedData);
     setSelectedData(selectedData);
+    setNameData({
+      client_id: selectedData?.client_id || "",
+      customer_ref: selectedData?.customer_ref || "",
+      order_action: selectedData?.order_action || "",
+      order_id: selectedData?.order_id || "",
+      batch_id: selectedData?.batch_id || "",
+      destination_country: selectedData?.destination_country || "",
+      collection_from: selectedData?.collection_from || "",
+    });
     handleOpenModal();
   };
   const userData = JSON.parse(localStorage.getItem("data123"));
@@ -375,18 +384,100 @@ export default function SupplierWarehouse() {
     const { name, value } = e.target;
     setSelectedData({ ...selectedData, [name]: value });
   };
+  const formatDateForPayload = (dateStr) => {
+    if (!dateStr) return "";
+    const parsed = new Date(dateStr);
+    if (!isNaN(parsed.getTime()) && String(dateStr).includes("T")) {
+      const year = parsed.getFullYear();
+      const month = String(parsed.getMonth() + 1).padStart(2, "0");
+      const day = String(parsed.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+    return String(dateStr).split("T")[0];
+  };
+
   const handleSubmit = async () => {
     console.log(prodata);
     console.log(nameData);
+    const destinationCountryId =
+      nameData?.destination_country !== undefined && nameData?.destination_country !== ""
+        ? nameData.destination_country
+        : selectedData?.destination_country;
+
+    const collectionFromId =
+      nameData?.collection_from !== undefined && nameData?.collection_from !== ""
+        ? nameData.collection_from
+        : selectedData?.collection_from;
+
+    const customerRefValue =
+      nameData?.customer_ref !== undefined ? nameData.customer_ref : selectedData?.customer_ref;
+
     const payload = {
       supplier_warehouse_id: selectedData?.id,
       client_id: nameData?.client_id,
-      customer_ref: nameData?.customer_ref,
+      customer_ref: customerRefValue,
       order_action: nameData?.order_action,
       order_id: nameData?.order_id,
       batch_id: nameData?.batch_id,
+      destination_country: destinationCountryId,
+      collection_from: collectionFromId,
+      country_of_origin: collectionFromId,
     };
     try {
+      if (selectedData?.id && (destinationCountryId || collectionFromId)) {
+        try {
+          await axios.post(
+            `${process.env.REACT_APP_BASE_URL}update-Order-And-Warehouse`,
+            {
+              id: selectedData.id,
+              supplier_id: selectedData?.supplier_id ?? "",
+              warehouse_id: selectedData?.warehouse_id ?? "",
+              courier_waybill_ref: selectedData?.courier_waybill_ref ?? "",
+              date_received: formatDateForPayload(selectedData?.date_received),
+              warehouse_order_id: selectedData?.warehouse_order_id ?? "",
+              dispatch_date: formatDateForPayload(selectedData?.dispatch_date),
+              days_in_warehouse: selectedData?.days_in_warehouse ?? "",
+              collection_from: collectionFromId ?? "",
+              destination_country: destinationCountryId ?? "",
+              total_packages: selectedData?.total_packages ?? "",
+              customer_name: selectedData?.customer_name ?? "",
+              added_by: selectedData?.added_by ?? 2,
+              package_comment: selectedData?.package_comment ?? "",
+              customer_ref: customerRefValue ?? "",
+              box_marking: selectedData?.box_marking ?? "",
+              package_type: selectedData?.package_type ?? "",
+              hazardous: selectedData?.hazardous ?? "",
+              hazard_description: selectedData?.hazard_description ?? "",
+              total_cbm: selectedData?.total_cbm ?? "",
+              total_weight: selectedData?.total_weight ?? "",
+              goods_description: selectedData?.goods_description ?? "",
+              damaged_goods: selectedData?.damaged_goods ?? "",
+              damaged_pkg_qty: selectedData?.damaged_pkg_qty ?? "",
+              damage_comment: selectedData?.damage_comment ?? "",
+              supplier_company: selectedData?.supplier_company ?? "",
+              supplier_person: selectedData?.supplier_person ?? "",
+              supplier_contact: selectedData?.supplier_contact ?? "",
+              supplier_address: selectedData?.supplier_address ?? "",
+              warehouse_collect: selectedData?.warehouse_collect ?? "",
+              costs_to_collect: selectedData?.costs_to_collect ?? "",
+              warehouse_storage: selectedData?.warehouse_storage ?? "",
+              warehouse_cost: selectedData?.warehouse_cost ?? "",
+              handling_required: selectedData?.handling_required ?? "",
+              handling_cost: selectedData?.handling_cost ?? "",
+              warehouse_dispatch: selectedData?.warehouse_dispatch ?? "",
+              cost_to_dispatch: selectedData?.cost_to_dispatch ?? "",
+              warehouse_comment: selectedData?.warehouse_comment ?? "",
+              order_id:
+                (nameData?.order_id !== undefined && nameData?.order_id !== ""
+                  ? nameData.order_id
+                  : selectedData?.order_id) ?? "",
+            }
+          );
+        } catch (updateErr) {
+          console.error("Error updating order countries:", updateErr);
+        }
+      }
+
       const response = await axios.post(
         `${process.env.REACT_APP_BASE_URL}adminUpdateSupplierWarehouse`,
         payload,
@@ -399,6 +490,7 @@ export default function SupplierWarehouse() {
           title: "Success",
           text: "Warehouse updated successfully!",
         });
+        getData(currentPage);
       } else {
         Swal.fire({
           icon: "error",
@@ -823,7 +915,11 @@ export default function SupplierWarehouse() {
   };
   const handlechangewarehouse = (e) => {
     const { name, value } = e.target;
-    setNameData({ ...nameData, [name]: value });
+    setNameData((prev) => ({
+      ...(typeof prev === "object" && prev !== null ? prev : {}),
+      [name]: value,
+    }));
+    setSelectedData((prev) => (prev ? { ...prev, [name]: value } : prev));
   };
 
   const getclientdata = async () => {
@@ -1041,13 +1137,25 @@ export default function SupplierWarehouse() {
                                           <div className="col-md-4">
                                             <div className="d-flex ">
                                               <p className="origin">
-                                                {item.collection_from_name}
+                                                {item.collection_from_name ||
+                                                  countries.find(
+                                                    (c) =>
+                                                      String(c.id) ===
+                                                      String(item.collection_from)
+                                                  )?.name ||
+                                                  item.collection_from}
                                               </p>
                                               <div className="arrow">
                                                 <i className="fi fi-rr-arrow-right mx-2 arr_icon"></i>
                                               </div>
                                               <p className="origin">
-                                                {item.destination_country_name}
+                                                {item.destination_country_name ||
+                                                  countries.find(
+                                                    (c) =>
+                                                      String(c.id) ===
+                                                      String(item.destination_country)
+                                                  )?.name ||
+                                                  item.destination_country}
                                                 {/* <span className="fright_type">
                                                   (
                                                   {item.Freight
@@ -1515,6 +1623,7 @@ export default function SupplierWarehouse() {
                                         className="form-control"
                                         name="customer_ref"
                                         placeholder="Customer Ref"
+                                        value={nameData?.customer_ref || ""}
                                         onChange={handlechangewarehouse}
                                       />
                                     </div>
@@ -1523,9 +1632,10 @@ export default function SupplierWarehouse() {
                                       <select
                                         className="form-select"
                                         name="order_action"
+                                        value={nameData?.order_action || ""}
                                         onChange={handlechangewarehouse}
                                       >
-                                        <option>Select</option>
+                                        <option value="">Select</option>
                                         <option value="Yes">Yes</option>
                                         <option value="No">No</option>
                                       </select>
@@ -1699,24 +1809,25 @@ export default function SupplierWarehouse() {
                                       <label>Country of Origin</label>
                                       <select
                                         name="collection_from"
-                                        disabled
-                                        value={selectedData.collection_from}
+                                        value={
+                                          nameData?.collection_from !== undefined && nameData?.collection_from !== ""
+                                            ? nameData.collection_from
+                                            : selectedData?.collection_from || ""
+                                        }
                                         onChange={handlechangewarehouse}
                                         className="form-select"
                                       >
-                                        <option>Select</option>
+                                        <option value="">Select</option>
                                         {countries &&
                                           countries.length > 0 &&
-                                          countries.map((item, index) => {
+                                          countries.map((item) => {
                                             return (
-                                              <>
-                                                <option
-                                                  key={index}
-                                                  value={item.id}
-                                                >
-                                                  {item.name}
-                                                </option>
-                                              </>
+                                              <option
+                                                key={item.id}
+                                                value={item.id}
+                                              >
+                                                {item.name}
+                                              </option>
                                             );
                                           })}
                                       </select>
@@ -1725,24 +1836,25 @@ export default function SupplierWarehouse() {
                                       <label> Destination Country</label>
                                       <select
                                         name="destination_country"
-                                        disabled
-                                        value={selectedData.destination_country}
+                                        value={
+                                          nameData?.destination_country !== undefined && nameData?.destination_country !== ""
+                                            ? nameData.destination_country
+                                            : selectedData?.destination_country || ""
+                                        }
                                         onChange={handlechangewarehouse}
                                         className="form-select"
                                       >
-                                        <option>Select</option>
+                                        <option value="">Select</option>
                                         {countries &&
                                           countries.length > 0 &&
-                                          countries.map((item, index) => {
+                                          countries.map((item) => {
                                             return (
-                                              <>
-                                                <option
-                                                  key={index}
-                                                  value={item.id}
-                                                >
-                                                  {item.name}
-                                                </option>
-                                              </>
+                                              <option
+                                                key={item.id}
+                                                value={item.id}
+                                              >
+                                                {item.name}
+                                              </option>
                                             );
                                           })}
                                       </select>

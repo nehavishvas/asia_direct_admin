@@ -158,6 +158,7 @@ export default function Addsupplierinvoice() {
   const [transitRows, setTransitRows] = useState([]);
   const [destinationRows, setDestinationRows] = useState([]);
   const [adminRows, setAdminRows] = useState([]);
+  const [vesselHandlingRows, setVesselHandlingRows] = useState([]);
   const [customsRows, setCustomsRows] = useState([]);
 
   // Component dropdown lists
@@ -166,6 +167,7 @@ export default function Addsupplierinvoice() {
   const [transitDropdown, setTransitDropdown] = useState([]);
   const [destinationDropdown, setDestinationDropdown] = useState([]);
   const [adminDropdown, setAdminDropdown] = useState([]);
+  const [vesselHandlingDropdown, setVesselHandlingDropdown] = useState([]);
   const [customsDropdown, setCustomsDropdown] = useState([]);
 
   const copyInvoiceData = location?.state?.copyInvoiceData;
@@ -215,6 +217,7 @@ export default function Addsupplierinvoice() {
       { type: "Transit Charges", setter: setTransitDropdown },
       { type: "Destination Charges", setter: setDestinationDropdown },
       { type: "Admin Charges", setter: setAdminDropdown },
+      { type: "Vessel Handling Charges", setter: setVesselHandlingDropdown },
       { type: "Customs Charges", setter: setCustomsDropdown },
     ];
 
@@ -333,6 +336,7 @@ export default function Addsupplierinvoice() {
             setTransitRows(filterBySection("Transit Charges"));
             setDestinationRows(filterBySection("Destination Charges"));
             setAdminRows(filterBySection("Admin Charges"));
+            setVesselHandlingRows(filterBySection("Vessel Handling Charges"));
             setCustomsRows(filterBySection("Customs Charges"));
           } else {
             initializeDefaultRows();
@@ -405,6 +409,7 @@ export default function Addsupplierinvoice() {
             setTransitRows(filterBySection("Transit Charges"));
             setDestinationRows(filterBySection("Destination Charges"));
             setAdminRows(filterBySection("Admin Charges"));
+            setVesselHandlingRows(filterBySection("Vessel Handling Charges"));
             setCustomsRows(filterBySection("Customs Charges"));
           } else {
             initializeDefaultRows();
@@ -422,6 +427,7 @@ export default function Addsupplierinvoice() {
     setTransitRows([]);
     setDestinationRows([]);
     setAdminRows([]);
+    setVesselHandlingRows([]);
     setCustomsRows([]);
   };
 
@@ -635,6 +641,20 @@ export default function Addsupplierinvoice() {
   }, [adminDropdown, adminRows.length]);
 
   useEffect(() => {
+    if (vesselHandlingDropdown.length > 0 && vesselHandlingRows.length > 0) {
+      setVesselHandlingRows(prev => prev.map(row => {
+        if (!row.admin_frieght_component_id && row.description && row.description !== "Note") {
+          const comp = vesselHandlingDropdown.find(d => d.description === row.description || d.code === row.description);
+          if (comp) {
+            return { ...row, admin_frieght_component_id: comp.admin_frieght_component_id };
+          }
+        }
+        return row;
+      }));
+    }
+  }, [vesselHandlingDropdown, vesselHandlingRows.length]);
+
+  useEffect(() => {
     if (customsDropdown.length > 0 && customsRows.length > 0) {
       setCustomsRows(prev => prev.map(row => {
         if (!row.admin_frieght_component_id && row.description && row.description !== "Note") {
@@ -690,6 +710,13 @@ export default function Addsupplierinvoice() {
   const totaAdminransit = adminRowsData.reduce((sum, item) => sum + item.calc.tCost, 0);
   const totalAdminnsitRoe = adminRowsData.reduce((sum, item) => sum + item.calc.finalAmt, 0);
 
+  const vesselHandlingRowsData = vesselHandlingRows.map((row) => ({
+    row,
+    calc: calculateRowData(row),
+  }));
+  const vesselHandlingTotalTCost = vesselHandlingRowsData.reduce((sum, item) => sum + item.calc.tCost, 0);
+  const vesselHandlingTotalFinalAmt = vesselHandlingRowsData.reduce((sum, item) => sum + item.calc.finalAmt, 0);
+
   const customsRowsData = customsRows.map((row) => ({
     row,
     calc: calculateRowData(row),
@@ -699,6 +726,7 @@ export default function Addsupplierinvoice() {
 
   const sumofall =
     totaAdminransit +
+    vesselHandlingTotalTCost +
     totalChaDestinationTransit +
     totalChageswithOuTransit +
     totalChageswithOutExchangeinsurance +
@@ -706,6 +734,7 @@ export default function Addsupplierinvoice() {
 
   const sumofRoe =
     totalAdminnsitRoe +
+    vesselHandlingTotalFinalAmt +
     totalChaDestinationTransitRoe +
     transitRoe +
     totalChangeRoeOriginaftercalcuinsurance +
@@ -717,6 +746,7 @@ export default function Addsupplierinvoice() {
     transitRowsData.reduce((sum, item) => sum + item.calc.inclusive, 0) +
     destinationRowsData.reduce((sum, item) => sum + item.calc.inclusive, 0) +
     adminRowsData.reduce((sum, item) => sum + item.calc.inclusive, 0) +
+    vesselHandlingRowsData.reduce((sum, item) => sum + item.calc.inclusive, 0) +
     customsRowsData.reduce((sum, item) => sum + item.calc.inclusive, 0);
 
   const estimateCalculate = async () => {
@@ -782,6 +812,11 @@ export default function Addsupplierinvoice() {
       adminRowsData.forEach(({ row, calc }) => {
         if (row.description) {
           allComponents.push(mapRowToComponent(row, calc, "Admin Charges"));
+        }
+      });
+      vesselHandlingRowsData.forEach(({ row, calc }) => {
+        if (row.description) {
+          allComponents.push(mapRowToComponent(row, calc, "Vessel Handling Charges"));
         }
       });
       customsRowsData.forEach(({ row, calc }) => {
@@ -877,7 +912,7 @@ export default function Addsupplierinvoice() {
     return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString("en-GB");
   };
 
-  const renderRowsForSection = (rowsData, rowsState, setter, dropdownOptions, sectionTitle, totalTCost, totalFinalAmt) => {
+  const renderRowsForSection = (rowsData, setter, dropdownOptions, sectionTitle, totalTCost, totalFinalAmt) => {
     return (
       <>
         <tr className="estimate-section-row">
@@ -904,20 +939,14 @@ export default function Addsupplierinvoice() {
               >
                 <option value="">Select</option>
                 <option value="Note">Note</option>
-                {dropdownOptions.map((item) => {
-                  const isAlreadySelected = rowsState.some(
-                    (r) => r.admin_frieght_component_id === item.admin_frieght_component_id && r.id !== row.id
-                  );
-                  return (
-                    <option
-                      key={item.admin_frieght_component_id}
-                      value={item.admin_frieght_component_id}
-                      disabled={isAlreadySelected}
-                    >
-                      {item.code ? `${item.code} - ${item.description}` : item.description}
-                    </option>
-                  );
-                })}
+                {dropdownOptions.map((item) => (
+                  <option
+                    key={item.admin_frieght_component_id}
+                    value={item.admin_frieght_component_id}
+                  >
+                    {item.code ? `${item.code} - ${item.description}` : item.description}
+                  </option>
+                ))}
               </select>
             </td>
             <td>
@@ -2154,12 +2183,13 @@ export default function Addsupplierinvoice() {
                     </tr>
                   </thead>
                   <tbody>
-                    {renderRowsForSection(originRowsData, originRows, setOriginRows, originDropdown, "Origin Charges", totalChageswithOutExchange, totalChangeRoeOrigin)}
-                    {renderRowsForSection(freightRowsData, freightRows, setFreightRows, freightDropdown, "Freight Charges", totalChageswithOutExchangeinsurance, totalChangeRoeOriginaftercalcuinsurance)}
-                    {renderRowsForSection(transitRowsData, transitRows, setTransitRows, transitDropdown, "Transit Charges", totalChageswithOuTransit, transitRoe)}
-                    {renderRowsForSection(destinationRowsData, destinationRows, setDestinationRows, destinationDropdown, "Destination Charges", totalChaDestinationTransit, totalChaDestinationTransitRoe)}
-                    {renderRowsForSection(adminRowsData, adminRows, setAdminRows, adminDropdown, "Admin Charges", totaAdminransit, totalAdminnsitRoe)}
-                    {renderRowsForSection(customsRowsData, customsRows, setCustomsRows, customsDropdown, "Customs Charges", customsTotalTCost, customsTotalFinalAmt)}
+                    {renderRowsForSection(originRowsData, setOriginRows, originDropdown, "Origin Charges", totalChageswithOutExchange, totalChangeRoeOrigin)}
+                    {renderRowsForSection(freightRowsData, setFreightRows, freightDropdown, "Freight Charges", totalChageswithOutExchangeinsurance, totalChangeRoeOriginaftercalcuinsurance)}
+                    {renderRowsForSection(transitRowsData, setTransitRows, transitDropdown, "Transit Charges", totalChageswithOuTransit, transitRoe)}
+                    {renderRowsForSection(destinationRowsData, setDestinationRows, destinationDropdown, "Destination Charges", totalChaDestinationTransit, totalChaDestinationTransitRoe)}
+                    {renderRowsForSection(adminRowsData, setAdminRows, adminDropdown, "Admin Charges", totaAdminransit, totalAdminnsitRoe)}
+                    {renderRowsForSection(vesselHandlingRowsData, setVesselHandlingRows, vesselHandlingDropdown, "Vessel Handling Charges", vesselHandlingTotalTCost, vesselHandlingTotalFinalAmt)}
+                    {renderRowsForSection(customsRowsData, setCustomsRows, customsDropdown, "Customs Charges", customsTotalTCost, customsTotalFinalAmt)}
                     <tr>
                       <td colSpan={6}>
                         <strong> Total - Charge</strong>

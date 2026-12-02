@@ -122,7 +122,7 @@ export default function ShippingEstimate() {
   const [getdata, setGetdata] = useState(getdata122);
   const [dat, setDat] = useState([]);
   const [openmodal, setOpenmodal] = useState(false);
-  const [selected, setSelected] = useState([]); // selected IDs
+  const [selected, setSelected] = useState([]); // selected ID's
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
 
@@ -132,6 +132,7 @@ export default function ShippingEstimate() {
   const [transitRows, setTransitRows] = useState([]);
   const [destinationRows, setDestinationRows] = useState([]);
   const [adminRows, setAdminRows] = useState([]);
+  const [vesselHandlingRows, setVesselHandlingRows] = useState([]);
   const [customsRows, setCustomsRows] = useState([]);
 
   const [originDropdown, setOriginDropdown] = useState([]);
@@ -139,6 +140,7 @@ export default function ShippingEstimate() {
   const [transitDropdown, setTransitDropdown] = useState([]);
   const [destinationDropdown, setDestinationDropdown] = useState([]);
   const [adminDropdown, setAdminDropdown] = useState([]);
+  const [vesselHandlingDropdown, setVesselHandlingDropdown] = useState([]);
   const [customsDropdown, setCustomsDropdown] = useState([]);
 
   useEffect(() => {
@@ -149,6 +151,7 @@ export default function ShippingEstimate() {
         { type: "Transit Charges", setter: setTransitDropdown },
         { type: "Destination Charges", setter: setDestinationDropdown },
         { type: "Admin Charges", setter: setAdminDropdown },
+        { type: "Vessel Handling Charges", setter: setVesselHandlingDropdown },
         { type: "Customs Charges", setter: setCustomsDropdown },
       ];
 
@@ -291,6 +294,10 @@ export default function ShippingEstimate() {
             const orig = estimateData.components.find(x => x.id === c.db_id);
             return orig && orig.name === "Admin Charges";
           });
+          const vesselHandling = mappedComponents.filter(c => {
+            const orig = estimateData.components.find(x => x.id === c.db_id);
+            return orig && orig.name === "Vessel Handling Charges";
+          });
           const customs = mappedComponents.filter(c => {
             const orig = estimateData.components.find(x => x.id === c.db_id);
             return orig && orig.name === "Customs Charges";
@@ -301,6 +308,26 @@ export default function ShippingEstimate() {
           if (transit.length > 0) setTransitRows(transit);
           if (dest.length > 0) setDestinationRows(dest);
           if (admin.length > 0) setAdminRows(admin);
+          if (vesselHandling.length > 0) {
+            setVesselHandlingRows(vesselHandling);
+          } else {
+            setVesselHandlingRows([
+              {
+                id: 7,
+                description: "",
+                qty: "",
+                currency: "Select",
+                cost: "",
+                unitType: "Select",
+                gp_percent: "",
+                sales_price: "",
+                roe: "",
+                vatTyp: "",
+                discPercent: "",
+                comment: "",
+              }
+            ]);
+          }
           if (customs.length > 0) setCustomsRows(customs);
         }
       }
@@ -492,7 +519,7 @@ export default function ShippingEstimate() {
 
   const formatMoney = (value) => formatNumber(value, 2);
 
-  const renderRow = (row, calc, setter, dropdown, allRows) => {
+  const renderRow = (row, calc, setter, dropdown) => {
     return (
       <tr key={row.id}>
         <td>
@@ -505,20 +532,14 @@ export default function ShippingEstimate() {
           >
             <option value="">Select</option>
             <option value="Note">Note</option>
-            {dropdown.map((item) => {
-              const isAlreadySelected = allRows.some(
-                (r) => r.admin_frieght_component_id === item.admin_frieght_component_id && r.id !== row.id
-              );
-              return (
-                <option
-                  key={item.admin_frieght_component_id}
-                  value={item.admin_frieght_component_id}
-                  disabled={isAlreadySelected}
-                >
-                  {item.code ? `${item.code} - ${item.description}` : item.description}
-                </option>
-              );
-            })}
+            {dropdown.map((item) => (
+              <option
+                key={item.admin_frieght_component_id}
+                value={item.admin_frieght_component_id}
+              >
+                {item.code ? `${item.code} - ${item.description}` : item.description}
+              </option>
+            ))}
           </select>
         </td>
         <td>
@@ -813,6 +834,13 @@ export default function ShippingEstimate() {
   const totaAdminransit = adminRowsData.reduce((sum, item) => sum + item.calc.tCost, 0);
   const totalAdminnsitRoe = adminRowsData.reduce((sum, item) => sum + item.calc.finalAmt, 0);
 
+  const vesselHandlingRowsData = vesselHandlingRows.map(row => ({
+    row,
+    calc: calculateRowData(row)
+  }));
+  const vesselHandlingTotalTCost = vesselHandlingRowsData.reduce((sum, item) => sum + item.calc.tCost, 0);
+  const vesselHandlingTotalFinalAmt = vesselHandlingRowsData.reduce((sum, item) => sum + item.calc.finalAmt, 0);
+
   const customsRowsData = customsRows.map(row => ({
     row,
     calc: calculateRowData(row)
@@ -822,6 +850,7 @@ export default function ShippingEstimate() {
 
   const sumofall =
     totaAdminransit +
+    vesselHandlingTotalTCost +
     totalChaDestinationTransit +
     totalChageswithOuTransit +
     totalChageswithOutExchangeinsurance +
@@ -829,6 +858,7 @@ export default function ShippingEstimate() {
 
   const sumofRoe =
     totalAdminnsitRoe +
+    vesselHandlingTotalFinalAmt +
     totalChaDestinationTransitRoe +
     transitRoe +
     totalChangeRoeOriginaftercalcuinsurance +
@@ -893,6 +923,7 @@ export default function ShippingEstimate() {
     transitRowsData.reduce((sum, item) => sum + item.calc.inclusive, 0) +
     destinationRowsData.reduce((sum, item) => sum + item.calc.inclusive, 0) +
     adminRowsData.reduce((sum, item) => sum + item.calc.inclusive, 0) +
+    vesselHandlingRowsData.reduce((sum, item) => sum + item.calc.inclusive, 0) +
     customsRowsData.reduce((sum, item) => sum + item.calc.inclusive, 0);
 
   const estimateCalculate = async () => {
@@ -943,6 +974,11 @@ export default function ShippingEstimate() {
         }
       });
       adminRowsData.forEach(({ row, calc }) => {
+        if (row.description) {
+          allComponents.push(mapRowToComponent(row, calc));
+        }
+      });
+      vesselHandlingRowsData.forEach(({ row, calc }) => {
         if (row.description) {
           allComponents.push(mapRowToComponent(row, calc));
         }
@@ -1264,6 +1300,11 @@ export default function ShippingEstimate() {
         allComponents.push({ ...mapRowToComponent(row, calc), name: "Admin Charges" });
       }
     });
+    vesselHandlingRowsData.forEach(({ row, calc }) => {
+      if (row.description) {
+        allComponents.push({ ...mapRowToComponent(row, calc), name: "Vessel Handling Charges" });
+      }
+    });
     customsRowsData.forEach(({ row, calc }) => {
       if (row.description) {
         allComponents.push({ ...mapRowToComponent(row, calc), name: "Customs Charges" });
@@ -1400,6 +1441,22 @@ export default function ShippingEstimate() {
         comment: f.Destination_AdminAgrncy_comment || "",
       }
     ]);
+    setVesselHandlingRows([
+      {
+        id: 7,
+        description: "",
+        qty: "",
+        currency: "Select",
+        cost: "",
+        unitType: "Select",
+        gp_percent: "",
+        sales_price: "",
+        roe: "",
+        vatTyp: "",
+        discPercent: "",
+        comment: "",
+      }
+    ]);
     setCustomsRows([
       {
         id: 6,
@@ -1501,6 +1558,20 @@ export default function ShippingEstimate() {
       }));
     }
   }, [adminDropdown, adminRows.length]);
+
+  useEffect(() => {
+    if (vesselHandlingDropdown.length > 0 && vesselHandlingRows.length > 0) {
+      setVesselHandlingRows(prev => prev.map(row => {
+        if (!row.admin_frieght_component_id && row.description && row.description !== "Note") {
+          const comp = vesselHandlingDropdown.find(d => d.description === row.description || d.code === row.description);
+          if (comp) {
+            return { ...row, admin_frieght_component_id: comp.admin_frieght_component_id };
+          }
+        }
+        return row;
+      }));
+    }
+  }, [vesselHandlingDropdown, vesselHandlingRows.length]);
 
   useEffect(() => {
     if (customsDropdown.length > 0 && customsRows.length > 0) {
@@ -1812,9 +1883,9 @@ export default function ShippingEstimate() {
                                           <strong>Hazardous</strong>
                                         </p>
                                         <p style={{ fontSize: 13, marginBottom: "unset", marginTop: 2 }}>
-                                          {getdata.Hazardous?.toLowerCase() === "no"
+                                          {getdata.hazardous?.toLowerCase() === "no"
                                             ? "No"
-                                            : getdata.hazard_type}
+                                            : getdata.hazardous?.toLowerCase() === "yes" ? "Yes" : "-"}
                                         </p>
                                       </div>
                                       <div style={{ display: "flex", justifyContent: "space-between" }}>
@@ -2328,7 +2399,7 @@ export default function ShippingEstimate() {
                               <strong>Origin Charges <i class="fa fa-plus appendIcon" style={{ cursor: "pointer" }} onClick={() => appendRow(setOriginRows)}></i></strong>
                             </td>
                           </tr>
-                          {originRowsData.map(({ row, calc }) => renderRow(row, calc, setOriginRows, originDropdown, originRows))}
+                          {originRowsData.map(({ row, calc }) => renderRow(row, calc, setOriginRows, originDropdown))}
 
                           <tr>
                             <td colSpan={6}>
@@ -2354,7 +2425,7 @@ export default function ShippingEstimate() {
                               <strong>Freight Charges  <i class="fa fa-plus appendIcon" style={{ cursor: "pointer" }} onClick={() => appendRow(setFreightRows)}></i></strong>
                             </td>
                           </tr>
-                          {freightRowsData.map(({ row, calc }) => renderRow(row, calc, setFreightRows, freightDropdown, freightRows))}
+                          {freightRowsData.map(({ row, calc }) => renderRow(row, calc, setFreightRows, freightDropdown))}
 
                           <tr>
                             <td colSpan={6}>
@@ -2386,7 +2457,7 @@ export default function ShippingEstimate() {
                                 onClick={() => appendRow(setTransitRows)}></i>
                             </td>
                           </tr>
-                          {transitRowsData.map(({ row, calc }) => renderRow(row, calc, setTransitRows, transitDropdown, transitRows))}
+                          {transitRowsData.map(({ row, calc }) => renderRow(row, calc, setTransitRows, transitDropdown))}
 
                           <tr>
                             <td colSpan={6}>
@@ -2414,7 +2485,7 @@ export default function ShippingEstimate() {
                               </strong>
                             </td>
                           </tr>
-                          {destinationRowsData.map(({ row, calc }) => renderRow(row, calc, setDestinationRows, destinationDropdown, destinationRows))}
+                          {destinationRowsData.map(({ row, calc }) => renderRow(row, calc, setDestinationRows, destinationDropdown))}
 
                           <tr>
                             <td colSpan={6}>
@@ -2440,7 +2511,7 @@ export default function ShippingEstimate() {
                                 onClick={() => appendRow(setAdminRows)}></i></strong>
                             </td>
                           </tr>
-                          {adminRowsData.map(({ row, calc }) => renderRow(row, calc, setAdminRows, adminDropdown, adminRows))}
+                          {adminRowsData.map(({ row, calc }) => renderRow(row, calc, setAdminRows, adminDropdown))}
 
                           <tr>
                             <td colSpan={6}>
@@ -2459,11 +2530,34 @@ export default function ShippingEstimate() {
                           </tr>
                           <tr className="estimate-section-row">
                             <td colSpan={19}>
+                              <strong>Vessel Handling Charges <i className="fa fa-plus ms-2 appendIcon" style={{ cursor: "pointer" }}
+                                onClick={() => appendRow(setVesselHandlingRows)}></i></strong>
+                            </td>
+                          </tr>
+                          {vesselHandlingRowsData.map(({ row, calc }) => renderRow(row, calc, setVesselHandlingRows, vesselHandlingDropdown))}
+
+                          <tr>
+                            <td colSpan={6}>
+                              <strong> Total - Vessel Handling Charges</strong>
+                            </td>
+                            <td colSpan={4}> {formatNumber(vesselHandlingTotalTCost, 2)} </td>
+                            <td> {formatNumber(vesselHandlingTotalFinalAmt, 2)} </td>
+                            <td></td>
+                            <td></td>
+                            <td></td>
+                            <td></td>
+                            <td></td>
+                            <td></td>
+                            <td></td>
+                            <td></td>
+                          </tr>
+                          <tr className="estimate-section-row">
+                            <td colSpan={19}>
                               <strong>Customs Charges <i className="fa fa-plus ms-2" style={{ cursor: "pointer" }}
                                 onClick={() => appendRow(setCustomsRows)}></i></strong>
                             </td>
                           </tr>
-                          {customsRowsData.map(({ row, calc }) => renderRow(row, calc, setCustomsRows, customsDropdown, customsRows))}
+                          {customsRowsData.map(({ row, calc }) => renderRow(row, calc, setCustomsRows, customsDropdown))}
 
                           <tr>
                             <td colSpan={6}>

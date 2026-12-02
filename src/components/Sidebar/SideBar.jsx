@@ -376,9 +376,9 @@ const routes = [
         icon: <PeopleAltOutlinedIcon />,
       },
       {
-        path: "/Admin/manage-supplier",
-        name: "Manage Suppliers",
-        icon: <LocalShippingOutlinedIcon />,
+        path: "/Admin/supplier-users",
+        name: "Supplier Users",
+        icon: <SupervisorAccountOutlinedIcon />,
       },
       {
         path: "/Admin/manage-staff",
@@ -401,6 +401,11 @@ const routes = [
         path: "/Admin/Warehouse",
         name: "Warehouse",
         icon: <OtherHousesOutlinedIcon />,
+      },
+       {
+        path: "/Admin/manage-supplier",
+        name: "Manage Suppliers",
+        icon: <LocalShippingOutlinedIcon />,
       },
       {
         path: "/Admin/Customesclearingagent",

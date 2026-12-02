@@ -162,11 +162,11 @@ const Query = () => {
       return isNaN(d.getTime())
         ? dateStr
         : d.toLocaleDateString("en-GB", {
-            timeZone: "UTC",
-            day: "2-digit",
-            month: "short",
-            year: "numeric",
-          });
+          timeZone: "UTC",
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+        });
     } catch {
       return dateStr;
     }
@@ -183,14 +183,14 @@ const Query = () => {
       return isNaN(d.getTime())
         ? dateStr
         : d.toLocaleString("en-GB", {
-            timeZone: "UTC",
-            day: "2-digit",
-            month: "short",
-            year: "numeric",
-            hour: "2-digit",
-            minute: "2-digit",
-            hour12: false,
-          });
+          timeZone: "UTC",
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+        });
     } catch {
       return dateStr;
     }
@@ -278,8 +278,8 @@ const Query = () => {
         (item.outcome === "Pending"
           ? "Lodged"
           : item.outcome === "Closed"
-          ? "Resolved"
-          : item.outcome) ||
+            ? "Resolved"
+            : item.outcome) ||
         "";
       setData({
         outcome: item.outcome || "",
@@ -334,8 +334,8 @@ const Query = () => {
           (data.outcome === "Pending"
             ? "Lodged"
             : data.outcome === "Closed"
-            ? "Resolved"
-            : data.outcome),
+              ? "Resolved"
+              : data.outcome),
         note: data.note || data.resolution || "",
         staff_id: userid,
         updated_by: userid,
@@ -509,6 +509,7 @@ const Query = () => {
                           <th>Subject</th>
                           <th>Message</th>
                           <th>Query Number</th>
+                          <th>Status</th>
                           <th>Action</th>
                         </tr>
                       </thead>
@@ -522,10 +523,10 @@ const Query = () => {
                                   {formatDate(item.created)}
                                 </td>
                                 <td>{item.name}</td>
-                                <td>{item.subject}</td>
-                                <td>{item.message}</td>
+                                <td>{item.subject?.length > 30 ? `${item.subject.substring(0, 30) + "..."}` : item.subject}</td>
+                                <td>{item.message?.length > 80 ? `${item.message.substring(0, 80) + "..."}` : item.message}</td>
                                 <td>{item.Dispute_ID || item.query_number || "-"}</td>
-
+                                <td>{item.outcome === "Resolved" ? <span className="text-success">Resolved</span> : item.outcome === "Rejected" ? <span className="text-danger">Rejected</span> : <span className="text-warning">Pending</span>}</td>
                                 <td>
                                   <div className="d-flex align-items-center gap-2">
                                     <div
@@ -983,12 +984,12 @@ const Query = () => {
                                 {(queryDetails.stages && queryDetails.stages.length > 0
                                   ? queryDetails.stages
                                   : [
-                                      { stage: "Lodged", state: "current" },
-                                      { stage: "Under Review", state: "upcoming" },
-                                      { stage: "In Progress", state: "upcoming" },
-                                      { stage: "Awaiting Customer", state: "upcoming" },
-                                      { stage: "Resolved", state: "upcoming" },
-                                    ]
+                                    { stage: "Lodged", state: "current" },
+                                    { stage: "Under Review", state: "upcoming" },
+                                    { stage: "In Progress", state: "upcoming" },
+                                    { stage: "Awaiting Customer", state: "upcoming" },
+                                    { stage: "Resolved", state: "upcoming" },
+                                  ]
                                 ).map((stg, sIdx, arr) => {
                                   const isCompleted = stg.state === "completed";
                                   const isCurrent = stg.state === "current";

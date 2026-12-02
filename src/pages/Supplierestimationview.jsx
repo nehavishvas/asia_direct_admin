@@ -48,6 +48,20 @@ const VAT_OPTIONS = [
   { value: "Manual VAT (Capital Goods)", label: "Manual VAT (Capital Goods)" }
 ];
 
+const CHARGEABLE_UNIT_OPTIONS = [
+  "Kgs",
+  "Cbm",
+  "Container/s",
+  "Per%",
+  "Lumpsum",
+  "Truck/s",
+  "Ton/s",
+  "20 Gp",
+  "40 Gp",
+  "40 Hq",
+  "40 Nor"
+];
+
 export default function Supplierestimationview() {
   const [update, setUpdate] = useState([0]);
   const location = useLocation();
@@ -78,6 +92,7 @@ export default function Supplierestimationview() {
   const [transitRows, setTransitRows] = useState([]);
   const [destinationRows, setDestinationRows] = useState([]);
   const [adminRows, setAdminRows] = useState([]);
+  const [vesselHandlingRows, setVesselHandlingRows] = useState([]);
   const [customsRows, setCustomsRows] = useState([]);
 
   const [originDropdown, setOriginDropdown] = useState([]);
@@ -85,6 +100,7 @@ export default function Supplierestimationview() {
   const [transitDropdown, setTransitDropdown] = useState([]);
   const [destinationDropdown, setDestinationDropdown] = useState([]);
   const [adminDropdown, setAdminDropdown] = useState([]);
+  const [vesselHandlingDropdown, setVesselHandlingDropdown] = useState([]);
   const [customsDropdown, setCustomsDropdown] = useState([]);
 
   useEffect(() => {
@@ -95,6 +111,7 @@ export default function Supplierestimationview() {
         { type: "Transit Charges", setter: setTransitDropdown },
         { type: "Destination Charges", setter: setDestinationDropdown },
         { type: "Admin Charges", setter: setAdminDropdown },
+        { type: "Vessel Handling Charges", setter: setVesselHandlingDropdown },
         { type: "Customs Charges", setter: setCustomsDropdown },
       ];
 
@@ -175,7 +192,16 @@ export default function Supplierestimationview() {
         payload
       );
       if (response?.data?.data?.length > 0) {
-        setFreightDetails(response.data.data[0]);
+        const item = response.data.data[0];
+        setFreightDetails(item);
+        const itemUnit = item?.chargeable_unit || item?.chargable_unit;
+        const itemRate = item?.chargeable ?? item?.chargable_rate ?? item?.chargable;
+        setFreight((prev) => ({
+          ...prev,
+          chargeable_unit: prev?.chargeable_unit || prev?.chargable_unit || itemUnit || "",
+          chargable_unit: prev?.chargeable_unit || prev?.chargable_unit || itemUnit || "",
+          chargable_rate: prev?.chargable_rate ?? (itemRate !== undefined && itemRate !== null ? itemRate : ""),
+        }));
       }
     } catch (error) {
       console.error("Error fetching freight data by id:", error);
@@ -203,6 +229,19 @@ export default function Supplierestimationview() {
 
         if (!estimateData) return;
 
+        const unitVal =
+          estimateData.chargeable_unit ||
+          estimateData.chargable_unit ||
+          freightDetails?.chargeable_unit ||
+          freightDetails?.chargable_unit ||
+          "";
+        const rateVal =
+          estimateData.chargeable ??
+          estimateData.chargable_rate ??
+          estimateData.chargable ??
+          prev?.chargable_rate ??
+          "";
+
         setFreight(prev => ({
           ...prev,
           ...estimateData,
@@ -210,7 +249,11 @@ export default function Supplierestimationview() {
           customer_invoice_no: estimateData.customer_invoice_no || prev?.customer_invoice_no || "",
           invoice_for_country: estimateData.invoice_for_country || prev?.invoice_for_country || "",
           final_base_currency: estimateData.final_base_currency || prev?.final_base_currency || "Select",
-          chargable_rate: estimateData.chargeable ?? prev?.chargable_rate ?? "",
+          chargable_rate: rateVal !== "" ? rateVal : (prev?.chargable_rate ?? ""),
+          chargeable_unit: unitVal || prev?.chargeable_unit || prev?.chargable_unit || "",
+          chargable_unit: unitVal || prev?.chargeable_unit || prev?.chargable_unit || "",
+          quote_validity: estimateData.quote_validity || prev?.quote_validity || "",
+          payment_terms: estimateData.payment_terms || prev?.payment_terms || "",
           company_id: estimateData.company_id || estimateData.company_address?.id || prev?.company_id || "",
           company_country: estimateData.company_address?.country || prev?.company_country || "",
           company_address: estimateData.company_address || prev?.company_address || null,
@@ -260,6 +303,10 @@ export default function Supplierestimationview() {
             const orig = estimateData.components.find(x => x.id === c.db_id);
             return orig && orig.name === "Admin Charges";
           });
+          const vesselHandling = mappedComponents.filter(c => {
+            const orig = estimateData.components.find(x => x.id === c.db_id);
+            return orig && orig.name === "Vessel Handling Charges";
+          });
           const customs = mappedComponents.filter(c => {
             const orig = estimateData.components.find(x => x.id === c.db_id);
             return orig && orig.name === "Customs Charges";
@@ -270,6 +317,26 @@ export default function Supplierestimationview() {
           if (transit.length > 0) setTransitRows(transit);
           if (dest.length > 0) setDestinationRows(dest);
           if (admin.length > 0) setAdminRows(admin);
+          if (vesselHandling.length > 0) {
+            setVesselHandlingRows(vesselHandling);
+          } else {
+            setVesselHandlingRows([
+              {
+                id: 7,
+                description: "",
+                qty: "",
+                currency: "Select",
+                cost: "",
+                unitType: "Select",
+                gp_percent: "",
+                sales_price: "",
+                roe: "",
+                vatTyp: "",
+                discPercent: "",
+                comment: "",
+              }
+            ]);
+          }
           if (customs.length > 0) setCustomsRows(customs);
         }
       }
@@ -358,6 +425,9 @@ export default function Supplierestimationview() {
     setFreight((prevInputData) => ({
       ...prevInputData,
       [name]: value,
+      ...(name === "chargeable_unit" ? { chargable_unit: value } : {}),
+      ...(name === "chargable_unit" ? { chargeable_unit: value } : {}),
+      ...(name === "chargable_rate" ? { chargeable: value, chargable: value } : {}),
     }));
   };
 
@@ -465,6 +535,13 @@ export default function Supplierestimationview() {
   const totaAdminransit = adminRowsData.reduce((sum, item) => sum + item.calc.tCost, 0);
   const totalAdminnsitRoe = adminRowsData.reduce((sum, item) => sum + item.calc.finalAmt, 0);
 
+  const vesselHandlingRowsData = vesselHandlingRows.map(row => ({
+    row,
+    calc: calculateRowData(row)
+  }));
+  const vesselHandlingTotalTCost = vesselHandlingRowsData.reduce((sum, item) => sum + item.calc.tCost, 0);
+  const vesselHandlingTotalFinalAmt = vesselHandlingRowsData.reduce((sum, item) => sum + item.calc.finalAmt, 0);
+
   const customsRowsData = customsRows.map(row => ({
     row,
     calc: calculateRowData(row)
@@ -474,6 +551,7 @@ export default function Supplierestimationview() {
 
   const sumofall =
     totaAdminransit +
+    vesselHandlingTotalTCost +
     totalChaDestinationTransit +
     totalChageswithOuTransit +
     totalChageswithOutExchangeinsurance +
@@ -481,6 +559,7 @@ export default function Supplierestimationview() {
 
   const sumofRoe =
     totalAdminnsitRoe +
+    vesselHandlingTotalFinalAmt +
     totalChaDestinationTransitRoe +
     transitRoe +
     totalChangeRoeOriginaftercalcuinsurance +
@@ -492,13 +571,14 @@ export default function Supplierestimationview() {
     transitRowsData.reduce((sum, item) => sum + item.calc.inclusive, 0) +
     destinationRowsData.reduce((sum, item) => sum + item.calc.inclusive, 0) +
     adminRowsData.reduce((sum, item) => sum + item.calc.inclusive, 0) +
+    vesselHandlingRowsData.reduce((sum, item) => sum + item.calc.inclusive, 0) +
     customsRowsData.reduce((sum, item) => sum + item.calc.inclusive, 0);
 
   const appendRow = (setter) => {
     setter(prev => [
       ...prev,
       {
-        id: Date.now(),
+        id: Date.now() + Math.random(),
         description: "",
         qty: "",
         currency: "Select",
@@ -604,6 +684,20 @@ export default function Supplierestimationview() {
   }, [adminDropdown, adminRows.length]);
 
   useEffect(() => {
+    if (vesselHandlingDropdown.length > 0 && vesselHandlingRows.length > 0) {
+      setVesselHandlingRows(prev => prev.map(row => {
+        if (!row.admin_frieght_component_id && row.description && row.description !== "Note") {
+          const comp = vesselHandlingDropdown.find(d => d.description === row.description || d.code === row.description);
+          if (comp) {
+            return { ...row, admin_frieght_component_id: comp.admin_frieght_component_id };
+          }
+        }
+        return row;
+      }));
+    }
+  }, [vesselHandlingDropdown, vesselHandlingRows.length]);
+
+  useEffect(() => {
     if (customsDropdown.length > 0 && customsRows.length > 0) {
       setCustomsRows(prev => prev.map(row => {
         if (!row.admin_frieght_component_id && row.description && row.description !== "Note") {
@@ -705,6 +799,22 @@ export default function Supplierestimationview() {
         comment: f.Destination_AdminAgrncy_comment || "",
       }
     ]);
+    setVesselHandlingRows([
+      {
+        id: 7,
+        description: "",
+        qty: "",
+        currency: "Select",
+        cost: "",
+        unitType: "Select",
+        gp_percent: "",
+        sales_price: "",
+        roe: "",
+        vatTyp: "",
+        discPercent: "",
+        comment: "",
+      }
+    ]);
     setCustomsRows([
       {
         id: 6,
@@ -774,9 +884,15 @@ export default function Supplierestimationview() {
       adminRowsData.forEach(({ row, calc }) => {
         if (row.description) allComponents.push(mapRowToComponent(row, calc, "Admin Charges"));
       });
+      vesselHandlingRowsData.forEach(({ row, calc }) => {
+        if (row.description) allComponents.push(mapRowToComponent(row, calc, "Vessel Handling Charges"));
+      });
       customsRowsData.forEach(({ row, calc }) => {
         if (row.description) allComponents.push(mapRowToComponent(row, calc, "Customs Charges"));
       });
+
+      const currentUnit = freight.chargeable_unit || freight.chargable_unit || "";
+      const currentRate = parseFloat(freight.chargable_rate) || 0;
 
       const payload = {
         freight_id: parseInt(localFreigtId),
@@ -792,7 +908,13 @@ export default function Supplierestimationview() {
         sumof_totalcost: parseFloat(sumofall) || 0,
         sumof_finalamount: parseFloat(sumofRoe) || 0,
         sumof_vatincl: parseFloat(totalVatInclusive) || 0,
-        chargeable: parseFloat(freight.chargable_rate) || 0,
+        chargeable: currentRate,
+        chargable: currentRate,
+        chargable_rate: currentRate,
+        chargeable_unit: currentUnit,
+        chargable_unit: currentUnit,
+        payment_terms: freight.payment_terms || "",
+        quote_validity: freight.quote_validity || "",
         components: allComponents,
       };
 
@@ -863,6 +985,214 @@ export default function Supplierestimationview() {
       isPdfGenerating.current = false;
     }
   };
+
+  /**
+   * Renders editable charge table rows for a charge section without restricting duplicate selections.
+   */
+  const renderChargeRows = (rowsData, setter, dropdown) =>
+    rowsData.map(({ row, calc }) => (
+      <tr key={row.id}>
+        <td>
+          <select
+            className="supplier_form"
+            value={row.admin_frieght_component_id || (row.description === "Note" ? "Note" : "")}
+            onChange={(e) =>
+              handleDropdownChange(setter, dropdown, row.id, e.target.value)
+            }
+          >
+            <option value="">Select</option>
+            <option value="Note">Note</option>
+            {dropdown.map((item) => (
+              <option
+                key={item.admin_frieght_component_id}
+                value={item.admin_frieght_component_id}
+              >
+                {item.code ? `${item.code} - ${item.description}` : item.description}
+              </option>
+            ))}
+          </select>
+        </td>
+        <td>
+          <input
+            style={{ marginBottom: 0, fontSize: 13, color: "black", fontWeight: 400, border: "0px", verticalAlign: "middle" }}
+            type="text"
+            className="supplier_form"
+            onChange={(e) => updateRowField(setter, row.id, "qty", e.target.value)}
+            value={row.qty || ""}
+            placeholder="0.00"
+          />
+        </td>
+        <td>
+          <select
+            className="select_supplier"
+            style={{ margin: 0, fontSize: 13, fontWeight: 700, paddingLeft: 5, border: 0 }}
+            onChange={(e) => updateRowField(setter, row.id, "currency", e.target.value)}
+            value={row.currency || "Select"}
+          >
+            <option value="Select">Select</option>
+            <option value="RAND">RAND</option>
+            <option value="USD">USD</option>
+            <option value="INR">INR</option>
+            <option value="EURO">EURO</option>
+            <option value="CNY">CNY</option>
+            <option value="RMB">RMB</option>
+          </select>
+        </td>
+        <td>
+          <input
+            style={{ marginBottom: 0, fontSize: 13, color: "black", fontWeight: 400, border: "0px", verticalAlign: "middle" }}
+            type="text"
+            className="supplier_form"
+            onKeyPress={handlepresss}
+            onChange={(e) => updateRowField(setter, row.id, "cost", e.target.value)}
+            value={row.cost || ""}
+            placeholder="0.00"
+          />
+        </td>
+        <td>
+          <select
+            className="select_supplier"
+            style={{ margin: 0, fontSize: 13, fontWeight: 700, paddingLeft: 5, border: 0 }}
+            onChange={(e) => updateRowField(setter, row.id, "unitType", e.target.value)}
+            value={row.unitType || "Select"}
+          >
+            <option value="Select">Select</option>
+            <option value="1">L/S</option>
+            <option value="2">W/M</option>
+          </select>
+        </td>
+        <td>
+          <input
+            style={{ marginBottom: 0, fontSize: 13, color: "black", fontWeight: 400, border: "0px", verticalAlign: "middle" }}
+            type="text"
+            className="supplier_form"
+            disabled
+            value={displayRowUnit(row.unitType)}
+            placeholder="0.00"
+          />
+        </td>
+        <td>
+          <input
+            style={{ marginBottom: 0, fontSize: 13, color: "black", fontWeight: 400, border: "0px", verticalAlign: "middle" }}
+            disabled
+            type="text"
+            className="supplier_form"
+            value={calc.tCost ? calc.tCost.toFixed(2) : "0.00"}
+            placeholder="0.00"
+          />
+        </td>
+        <td>
+          <input
+            style={{ marginBottom: 0, fontSize: 13, color: "black", fontWeight: 400, border: "0px", verticalAlign: "middle" }}
+            type="text"
+            className="supplier_form"
+            onChange={(e) => updateRowField(setter, row.id, "gp_percent", e.target.value)}
+            value={row.gp_percent || ""}
+            placeholder="0.00"
+          />
+        </td>
+        <td>
+          <input
+            style={{ marginBottom: 0, fontSize: 13, color: "black", fontWeight: 400, border: "0px", verticalAlign: "middle" }}
+            disabled
+            type="text"
+            className="supplier_form"
+            value={calc.salesPrice ? calc.salesPrice.toFixed(2) : "0.00"}
+            placeholder="0.00"
+          />
+        </td>
+        <td>
+          <input
+            style={{ marginBottom: 0, fontSize: 13, color: "black", border: "0px", verticalAlign: "middle" }}
+            onChange={(e) => updateRowField(setter, row.id, "roe", e.target.value)}
+            value={row.roe || ""}
+            className="supplier_form"
+            placeholder="1.00"
+          />
+        </td>
+        <td>
+          <input
+            style={{ marginBottom: 0, fontSize: 13, color: "black", border: "0px", verticalAlign: "middle" }}
+            disabled
+            value={calc.finalAmt ? calc.finalAmt.toFixed(2) : "0.00"}
+            placeholder="0.00"
+            className="supplier_form"
+          />
+        </td>
+        <td>
+          <select
+            onChange={(e) => updateRowField(setter, row.id, "vatTyp", e.target.value)}
+            value={row.vatTyp || ""}
+          >
+            {VAT_OPTIONS.map((opt, i) => (
+              <option key={i} value={opt.value}>{opt.label}</option>
+            ))}
+          </select>
+        </td>
+        <td>
+          <input
+            type="text"
+            placeholder="0.00"
+            onChange={(e) => updateRowField(setter, row.id, "discPercent", e.target.value)}
+            className="supplier_form"
+            value={row.discPercent || ""}
+          />
+        </td>
+        <td>
+          <input
+            type="text"
+            placeholder="0.00"
+            disabled
+            value={calc.disc ? calc.disc.toFixed(2) : "0.00"}
+            className="supplier_form"
+          />
+        </td>
+        <td>
+          <input
+            type="text"
+            placeholder="0.00"
+            disabled
+            value={calc.exclusive ? calc.exclusive.toFixed(2) : "0.00"}
+            className="supplier_form"
+          />
+        </td>
+        <td>
+          <input
+            type="text"
+            placeholder="0.00"
+            disabled={!(row.vatTyp === "Manual VAT" || row.vatTyp === "Manual VAT (Capital Goods)")}
+            value={(row.vatTyp === "Manual VAT" || row.vatTyp === "Manual VAT (Capital Goods)") ? (row.vat ?? "") : (calc.vat ? calc.vat.toFixed(2) : "0.00")}
+            onChange={(e) => updateRowField(setter, row.id, "vat", e.target.value)}
+            className="supplier_form"
+          />
+        </td>
+        <td>
+          <input
+            type="text"
+            placeholder="0.00"
+            disabled
+            value={calc.inclusive ? calc.inclusive.toFixed(2) : "0.00"}
+            className="supplier_form"
+          />
+        </td>
+        <td>
+          <input
+            type="text"
+            placeholder="Comment"
+            onChange={(e) => updateRowField(setter, row.id, "comment", e.target.value)}
+            value={row.comment || ""}
+            className="supplier_form"
+          />
+        </td>
+        <td>
+          <FiTrash2
+            className="text-danger"
+            style={{ cursor: "pointer" }}
+            onClick={() => deleteRow(setter, row.id)}
+          />
+        </td>
+      </tr>
+    ));
 
   return (
     <>
@@ -1069,6 +1399,7 @@ export default function Supplierestimationview() {
                               width: "50%",
                               borderRight: "1px solid #1a2142",
                               height: "100%",
+                              verticalAlign: "top",
                             }}
                           >
                             <table>
@@ -1077,7 +1408,7 @@ export default function Supplierestimationview() {
                                   <td
                                     style={{
                                       fontSize: 13,
-                                      padding: "5px 10px"
+                                      padding: "5px 10px",
                                     }}
                                   >
                                     <strong>
@@ -1096,13 +1427,14 @@ export default function Supplierestimationview() {
                                 color: "white",
                                 fontSize: 13,
                                 textAlign: "center",
+                                margin: "5px 0px",
                                 padding: 2,
                               }}
                             >
                               <tbody>
                                 <tr>
                                   <td style={{ fontSize: 13 }}>
-                                    Shipment Details ISO Commodity
+                                    Cargo Details ISO Commodity
                                   </td>
                                 </tr>
                               </tbody>
@@ -1110,115 +1442,64 @@ export default function Supplierestimationview() {
                             <table style={{ width: "100%" }}>
                               <tbody>
                                 <tr>
-                                  <td style={{ padding: "10px" }}>
-                                    <div
-                                      style={{
-                                        display: "flex",
-                                        justifyContent: "space-between",
-                                      }}
-                                    >
-                                      <p style={{ fontSize: 13, marginBottom: "unset" }}>
-                                        <strong> No. of Packages</strong>
+                                  <td style={{ padding: "0px 6px" }}>
+                                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                                      <p style={{ fontSize: 13, marginBottom: "unset", marginTop: 2 }}>
+                                        <strong>Commodity</strong>
                                       </p>
-                                      <p style={{ fontSize: 13, marginBottom: "unset" }}>
+                                      <p style={{ fontSize: 13, marginBottom: "unset", marginTop: 2 }}>
+                                        {freightDetails?.product_desc || freightDetails?.commodity}
+                                      </p>
+                                    </div>
+                                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                                      <p style={{ fontSize: 13, marginBottom: "unset", marginTop: 2 }}>
+                                        <strong>Hazardous</strong>
+                                      </p>
+                                      <p style={{ fontSize: 13, marginBottom: "unset", marginTop: 2 }}>
+                                        {freightDetails?.hazardous?.toLowerCase() === "no"
+                                          ? "No"
+                                          : freightDetails?.hazardous?.toLowerCase() === "yes"
+                                            ? "Yes"
+                                            : freightDetails?.hazardous || "-"}
+                                      </p>
+                                    </div>
+                                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                                      <p style={{ fontSize: 13, marginBottom: "unset", marginTop: 2 }}>
+                                        <strong>No. of Packages</strong>
+                                      </p>
+                                      <p style={{ fontSize: 13, marginBottom: "unset", marginTop: 2 }}>
                                         {freightDetails?.no_of_packages}
                                       </p>
                                     </div>
-                                    <div
-                                      style={{
-                                        display: "flex",
-                                        justifyContent: "space-between",
-                                      }}
-                                    >
-                                      <p
-                                        style={{
-                                          fontSize: 13,
-                                          marginBottom: "unset",
-                                          marginTop: 5,
-                                        }}
-                                      >
+                                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                                      <p style={{ fontSize: 13, marginBottom: "unset", marginTop: 2 }}>
                                         <strong>Package Type</strong>
                                       </p>
-                                      <p
-                                        style={{
-                                          fontSize: 13,
-                                          marginBottom: "unset",
-                                          marginTop: 5,
-                                        }}
-                                      >
+                                      <p style={{ fontSize: 13, marginBottom: "unset", marginTop: 2, textTransform: "capitalize" }}>
                                         {freightDetails?.package_type}
                                       </p>
                                     </div>
-                                    <div
-                                      style={{
-                                        display: "flex",
-                                        justifyContent: "space-between",
-                                      }}
-                                    >
-                                      <p
-                                        style={{
-                                          fontSize: 13,
-                                          marginBottom: "unset",
-                                          marginTop: 5,
-                                        }}
-                                      >
-                                        <strong>Weight</strong>
+                                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                                      <p style={{ fontSize: 13, marginBottom: "unset", marginTop: 2 }}>
+                                        <strong>Gross Weight (kgs)</strong>
                                       </p>
-                                      <p
-                                        style={{
-                                          fontSize: 13,
-                                          marginBottom: "unset",
-                                          marginTop: 5,
-                                        }}
-                                      >
+                                      <p style={{ fontSize: 13, marginBottom: "unset", marginTop: 2 }}>
                                         {freightDetails?.weight}
                                       </p>
                                     </div>
-                                    <div
-                                      style={{
-                                        display: "flex",
-                                        justifyContent: "space-between",
-                                      }}
-                                    >
-                                      <p
-                                        style={{
-                                          fontSize: 13,
-                                          marginBottom: "unset",
-                                          marginTop: 5,
-                                        }}
-                                      >
-                                        <strong>M3</strong>
+                                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                                      <p style={{ fontSize: 13, marginBottom: "unset", marginTop: 2 }}>
+                                        <strong>Dimensions (M3)</strong>
                                       </p>
-                                      <p
-                                        style={{
-                                          fontSize: 13,
-                                          marginBottom: "unset",
-                                          marginTop: 5,
-                                        }}
-                                      ></p>
+                                      <p style={{ fontSize: 13, marginBottom: "unset", marginTop: 2 }}>
+                                        {freightDetails?.dimension}
+                                      </p>
                                     </div>
-                                    <div
-                                      style={{
-                                        display: "flex",
-                                        justifyContent: "space-between",
-                                      }}
-                                    >
-                                      <p
-                                        style={{
-                                          fontSize: 13,
-                                          marginBottom: "unset",
-                                          marginTop: 5,
-                                        }}
-                                      >
+                                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                                      <p style={{ fontSize: 13, marginBottom: "unset", marginTop: 2 }}>
                                         <strong>Volumetric (kgs)</strong>
                                       </p>
-                                      <p
-                                        style={{
-                                          fontSize: 13,
-                                          marginBottom: "unset",
-                                          marginTop: 5,
-                                        }}
-                                      >
+                                      <p style={{ fontSize: 13, marginBottom: "unset", marginTop: 2 }}>
                                         {freightDetails?.volumetric_weight}
                                       </p>
                                     </div>
@@ -1226,275 +1507,81 @@ export default function Supplierestimationview() {
                                       style={{
                                         display: "flex",
                                         justifyContent: "space-between",
+                                        alignItems: "center",
+                                        flexWrap: "wrap",
+                                        gap: "4px",
                                       }}
                                     >
                                       <p
                                         style={{
                                           fontSize: 13,
                                           marginBottom: "unset",
-                                          marginTop: 5,
+                                          marginTop: 2,
+                                          whiteSpace: "nowrap",
                                         }}
                                       >
                                         <strong>Chargeable</strong>
                                       </p>
-                                      <p
-                                        style={{
-                                          fontSize: 13,
-                                          marginBottom: "unset",
-                                          marginTop: 5,
-                                        }}
-                                      >
+                                      <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "4px", width: "55%", minWidth: "145px", marginLeft: "auto" }}>
                                         <input
                                           type="text"
                                           onKeyPress={handlepresss}
                                           name="chargable_rate"
                                           value={freight.chargable_rate || ""}
                                           onChange={handlechangecalc}
-                                        ></input>
-                                      </p>
+                                          style={{
+                                            height: 28,
+                                            width: "45%",
+                                            minWidth: "55px",
+                                            flex: 1,
+                                            border: "1px solid #ccc",
+                                            borderRadius: 4,
+                                            padding: "2px 6px",
+                                            fontSize: 13,
+                                            boxSizing: "border-box",
+                                            textAlign: "right",
+                                          }}
+                                        />
+                                        <select
+                                          name="chargeable_unit"
+                                          style={{
+                                            height: 28,
+                                            width: "55%",
+                                            minWidth: "80px",
+                                            flex: 1,
+                                            fontSize: 12,
+                                            padding: "2px 20px 2px 6px",
+                                            border: "1px solid #ccc",
+                                            borderRadius: 4,
+                                            background: "#fff",
+                                            outline: "none",
+                                            boxSizing: "border-box",
+                                            textAlign: "left",
+                                          }}
+                                          value={
+                                            CHARGEABLE_UNIT_OPTIONS.find(
+                                              (unit) => unit.toLowerCase() === String(freight.chargeable_unit || freight.chargable_unit || "").trim().toLowerCase()
+                                            ) || (freight.chargeable_unit || freight.chargable_unit || "")
+                                          }
+                                          onChange={handlechangecalc}
+                                        >
+                                          <option value="">Select</option>
+                                          {CHARGEABLE_UNIT_OPTIONS.map((unit) => (
+                                            <option key={unit} value={unit} style={{ textAlign: "left" }}>
+                                              {unit}
+                                            </option>
+                                          ))}
+                                          {(freight.chargeable_unit || freight.chargable_unit) &&
+                                            !CHARGEABLE_UNIT_OPTIONS.some(
+                                              (unit) => unit.toLowerCase() === String(freight.chargeable_unit || freight.chargable_unit).trim().toLowerCase()
+                                            ) && (
+                                              <option value={freight.chargeable_unit || freight.chargable_unit}>
+                                                {freight.chargeable_unit || freight.chargable_unit}
+                                              </option>
+                                            )}
+                                        </select>
+                                      </div>
                                     </div>
-                                    <div
-                                      style={{
-                                        display: "flex",
-                                        justifyContent: "space-between",
-                                      }}
-                                    >
-                                      <p
-                                        style={{
-                                          fontSize: 13,
-                                          marginBottom: "unset",
-                                          marginTop: 5,
-                                        }}
-                                      >
-                                        <strong>Commodity</strong>
-                                      </p>
-                                      <p
-                                        style={{
-                                          fontSize: 13,
-                                          marginBottom: "unset",
-                                          marginTop: 5,
-                                        }}
-                                      >
-                                        {freightDetails?.commodity}
-                                      </p>
-                                    </div>
-                                    <div
-                                      style={{
-                                        display: "flex",
-                                        justifyContent: "space-between",
-                                      }}
-                                    >
-                                      <p
-                                        style={{
-                                          fontSize: 13,
-                                          marginBottom: "unset",
-                                          marginTop: 5,
-                                        }}
-                                      >
-                                        <strong>Hazardous</strong>
-                                      </p>
-                                      <p
-                                        style={{
-                                          fontSize: 13,
-                                          marginBottom: "unset",
-                                          marginTop: 5,
-                                        }}
-                                      >
-                                        {freightDetails?.hazardous}
-                                      </p>
-                                    </div>
-                                    <div
-                                      style={{
-                                        display: "flex",
-                                        justifyContent: "space-between",
-                                      }}
-                                    >
-                                      <p
-                                        style={{
-                                          fontSize: 13,
-                                          marginBottom: "unset",
-                                          marginTop: 5,
-                                        }}
-                                      >
-                                        <strong>Incoterm</strong>
-                                      </p>
-                                      <p
-                                        style={{
-                                          fontSize: 13,
-                                          marginBottom: "unset",
-                                          marginTop: 5,
-                                        }}
-                                      >
-                                        {freightDetails?.incoterm}
-                                      </p>
-                                    </div>
-                                    <div
-                                      style={{
-                                        display: "flex",
-                                        justifyContent: "space-between",
-                                      }}
-                                    >
-                                      <p
-                                        style={{
-                                          fontSize: 13,
-                                          marginBottom: "unset",
-                                          marginTop: 5,
-                                        }}
-                                      >
-                                        <strong> Freight</strong>
-                                      </p>
-                                      <p
-                                        style={{
-                                          fontSize: 13,
-                                          marginBottom: "unset",
-                                          marginTop: 5,
-                                        }}
-                                      >
-                                        {freightDetails?.freight}
-                                      </p>
-                                    </div>
-                                  </td>
-                                </tr>
-                              </tbody>
-                            </table>
-                            <table
-                              style={{
-                                background: "#1b2245",
-                                width: "100%",
-                                color: "white",
-                                fontSize: 13,
-                                textAlign: "center",
-                                margin: "0px",
-                                padding: 2,
-                              }}
-                            >
-                              <tbody>
-                                <tr>
-                                  <td style={{ fontSize: 13 }}>
-                                    Rate of Exchange
-                                  </td>
-                                </tr>
-                              </tbody>
-                            </table>
-                            <table style={{ width: "100%" }}>
-                              <tbody>
-                                <tr>
-                                  <td style={{ padding: "5px" }}>
-                                    <div
-                                      style={{
-                                        display: "flex",
-                                        justifyContent: "space-between",
-                                      }}
-                                    >
-                                      <p
-                                        style={{
-                                          fontSize: 13,
-                                          marginBottom: "unset",
-                                        }}
-                                      >
-                                        <strong>Final Base Currency</strong>
-                                      </p>
-                                      <select
-                                        className="select_supplier border"
-                                        style={{
-                                          margin: 0,
-                                          fontSize: 13,
-                                          fontWeight: 700,
-                                          paddingLeft: 5,
-                                          width: "40%",
-                                          border: "1px",
-                                        }}
-                                        onChange={handlechangecalc}
-                                        name="final_base_currency"
-                                        value={freight?.final_base_currency || "Select"}
-                                      >
-                                        <option>Select</option>
-                                        <option value="RAND">RAND</option>
-                                        <option value="USD">USD</option>
-                                        <option value="INR">INR</option>
-                                        <option value="EURO">EURO</option>
-                                        <option value="CNY">CNY</option>
-                                        <option value="RMB">RMB</option>
-                                      </select>
-                                    </div>
-                                  </td>
-                                </tr>
-                              </tbody>
-                            </table>
-                          </td>
-                          <td>
-                            <table>
-                              <tbody>
-                                <tr>
-                                  <td style={{
-                                    width: 170,
-                                    display: "block",
-                                    padding: "0px 10px 0px 10px",
-                                    fontSize: 13,
-                                  }}>
-                                    <strong>Invoice For</strong>
-                                  </td>
-                                  <td style={{ fontSize: 13, marginBottom: 4 }}>
-                                    <select
-                                      name="invoice_for_country"
-                                      value={freight.invoice_for_country || ""}
-                                      onChange={handleInvoiceForChange}
-                                      style={{ width: "100%", padding: "2px" }}
-                                    >
-                                      <option value="">Select Country</option>
-                                      <option value="South Africa">South Africa</option>
-                                      <option value="Zambia">Zambia</option>
-                                      <option value="Zimbabwe">Zimbabwe</option>
-                                    </select>
-                                  </td>
-                                </tr>
-                                <tr>
-                                  <td style={{
-                                    width: 170,
-                                    display: "block",
-                                    padding: "5px 10px 0px 10px",
-                                    fontSize: 13,
-                                  }}>
-                                    <strong>Invoice No.</strong>
-                                  </td>
-                                  <td style={{ fontSize: 13, paddingTop: "5px" }}>
-                                    <input
-                                      type="text"
-                                      name="customer_invoice_no"
-                                      value={freight.customer_invoice_no || ""}
-                                      onChange={handlechangecalc}
-                                    ></input>
-                                  </td>
-                                </tr>
-                                <tr>
-                                  <td
-                                    style={{
-                                      width: 170,
-                                      display: "block",
-                                      padding: "0px 10px 0px 10px",
-                                      fontSize: 13,
-                                    }}
-                                  >
-                                    <strong>Reference</strong>
-                                  </td>
-                                  <td style={{ fontSize: 13 }}>
-                                    {freightDetails?.reference_no || freight?.reference_no}
-                                  </td>
-                                </tr>
-                                <tr>
-                                  <td
-                                    style={{
-                                      padding: "0px 10px 0px 10px",
-                                      width: 170,
-                                      display: "block",
-                                      paddingBottom: 0,
-                                      fontSize: 13,
-                                    }}
-                                  >
-                                    <strong>Quote Date</strong>
-                                  </td>
-                                  <td style={{ fontSize: 13 }}>
-                                    {freightDetails?.date ? new Date(freightDetails.date).toLocaleDateString("en-GB") : ""}
                                   </td>
                                 </tr>
                               </tbody>
@@ -1513,7 +1600,7 @@ export default function Supplierestimationview() {
                               <tbody>
                                 <tr>
                                   <td style={{ fontSize: 13 }}>
-                                    Shipment Details
+                                    Rate of Exchange
                                   </td>
                                 </tr>
                               </tbody>
@@ -1521,181 +1608,295 @@ export default function Supplierestimationview() {
                             <table style={{ width: "100%" }}>
                               <tbody>
                                 <tr>
-                                  <td style={{ padding: "0px 10px" }}>
-                                    <div
-                                      style={{
-                                        display: "flex",
-                                        justifyContent: "space-between",
-                                      }}
-                                    >
-                                      <p
-                                        style={{
-                                          fontSize: 13,
-                                          marginBottom: "unset",
-                                          marginTop: 5,
-                                        }}
-                                      >
-                                        <strong> Country of Origin</strong>
+                                  <td>
+                                    <div style={{ display: "flex", justifyContent: "space-between", padding: 6 }}>
+                                      <p style={{ fontSize: 13, marginBottom: "unset" }}>
+                                        <strong>Final Base Currency</strong>
                                       </p>
-                                      <p
+                                      <select
+                                        className="select_supplier border"
                                         style={{
+                                          margin: 0,
                                           fontSize: 13,
-                                          marginBottom: "unset",
-                                          marginTop: 5,
+                                          fontWeight: 700,
+                                          paddingLeft: 5,
+                                          width: "40%",
+                                          border: "2px",
                                         }}
+                                        onChange={handlechangecalc}
+                                        name="final_base_currency"
+                                        value={freight?.final_base_currency || "Select"}
                                       >
+                                        <option>Select</option>
+                                        <option value="RAND">RAND</option>
+                                        <option value="USD">USD</option>
+                                        <option value="INR">INR</option>
+                                        <option value="EURO">EURO</option>
+                                        <option value="CNY">CNY</option>
+                                        <option value="RMB">RMB</option>
+                                      </select>
+                                    </div>
+                                  </td>
+                                </tr>
+                                <tr>
+                                  <td>
+                                    <div style={{ display: "flex", justifyContent: "space-between", padding: 6 }}>
+                                      <p style={{ fontSize: 13, marginBottom: "unset" }}>
+                                        <strong>Payment Terms</strong>
+                                      </p>
+                                      <input
+                                        type="text"
+                                        name="payment_terms"
+                                        value={freight?.payment_terms || ""}
+                                        onChange={handlechangecalc}
+                                        style={{
+                                          margin: 0,
+                                          fontSize: 13,
+                                          paddingLeft: 5,
+                                          width: "40%",
+                                          border: "1px solid #ccc",
+                                        }}
+                                      />
+                                    </div>
+                                  </td>
+                                </tr>
+                              </tbody>
+                            </table>
+                          </td>
+                          <td style={{ verticalAlign: "top" }}>
+                            <table style={{ width: "100%" }}>
+                              <tbody>
+                                <tr>
+                                  <td style={{
+                                    width: 170,
+                                    display: "block",
+                                    padding: "0px 6px",
+                                    fontSize: 13,
+                                  }}>
+                                    <strong>Invoice For</strong>
+                                  </td>
+                                  <td style={{ paddingBottom: 3, fontSize: 13, textAlign: "right", paddingRight: "6px" }}>
+                                    <select
+                                      name="invoice_for_country"
+                                      value={freight.invoice_for_country || ""}
+                                      onChange={handleInvoiceForChange}
+                                      style={{ width: "180px", padding: "2px" }}
+                                    >
+                                      <option value="">Select Country</option>
+                                      <option value="South Africa">South Africa</option>
+                                      <option value="Zambia">Zambia</option>
+                                      <option value="Zimbabwe">Zimbabwe</option>
+                                    </select>
+                                  </td>
+                                </tr>
+                                <tr>
+                                  <td style={{
+                                    width: 170,
+                                    display: "block",
+                                    padding: "0px 6px",
+                                    fontSize: 13,
+                                  }}>
+                                    <strong>Client Ref</strong>
+                                  </td>
+                                  <td style={{ fontSize: 13, textAlign: "right", paddingBottom: "3px", paddingRight: "6px" }}>
+                                    <input
+                                      type="text"
+                                      name="customer_invoice_no"
+                                      value={freight.customer_invoice_no || ""}
+                                      onChange={handlechangecalc}
+                                      style={{ width: "180px", padding: "2px" }}
+                                    />
+                                  </td>
+                                </tr>
+                                <tr>
+                                  <td
+                                    style={{
+                                      width: 170,
+                                      display: "block",
+                                      padding: "0px 6px",
+                                      fontSize: 13,
+                                    }}
+                                  >
+                                    <strong>Reference</strong>
+                                  </td>
+                                  <td style={{ fontSize: 13, textAlign: "right", paddingBottom: "3px", paddingRight: "6px" }}>
+                                    {freightDetails?.reference_no || freight?.reference_no}
+                                  </td>
+                                </tr>
+                                <tr>
+                                  <td
+                                    style={{
+                                      padding: "0px 6px 6px 6px",
+                                      width: 170,
+                                      display: "block",
+                                      fontSize: 13,
+                                    }}
+                                  >
+                                    <strong>Quote Date</strong>
+                                  </td>
+                                  <td style={{ fontSize: 13, textAlign: "right", paddingBottom: "3px", paddingRight: "6px" }}>
+                                    {freightDetails?.date ? new Date(freightDetails.date).toLocaleDateString("en-GB") : "-"}
+                                  </td>
+                                </tr>
+                                <tr>
+                                  <td
+                                    style={{
+                                      padding: "0px 6px 6px 6px",
+                                      width: 170,
+                                      display: "block",
+                                      fontSize: 13,
+                                    }}
+                                  >
+                                    <strong>Quote Validity</strong>
+                                  </td>
+                                  <td style={{ fontSize: 13, textAlign: "right", paddingBottom: "3px", paddingRight: "6px" }}>
+                                    <input
+                                      type="text"
+                                      name="quote_validity"
+                                      value={freight?.quote_validity || ""}
+                                      onChange={handlechangecalc}
+                                      style={{ width: "180px", padding: "2px" }}
+                                    />
+                                  </td>
+                                </tr>
+                              </tbody>
+                            </table>
+                            <table
+                              style={{
+                                background: "#1b2245",
+                                width: "100%",
+                                color: "white",
+                                fontSize: 13,
+                                textAlign: "center",
+                                margin: "5px 0px",
+                                padding: 2,
+                              }}
+                            >
+                              <tbody>
+                                <tr>
+                                  <td style={{ fontSize: 13 }}>
+                                    Routing Details
+                                  </td>
+                                </tr>
+                              </tbody>
+                            </table>
+                            <table style={{ width: "100%" }}>
+                              <tbody>
+                                <tr>
+                                  <td style={{ padding: "0px 6px" }}>
+                                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                                      <p style={{ fontSize: 13, marginBottom: "unset", marginTop: 2 }}>
+                                        <strong>Country of Origin</strong>
+                                      </p>
+                                      <p style={{ fontSize: 13, marginBottom: "unset", marginTop: 2 }}>
                                         {freightDetails?.collection_from_name}
                                       </p>
                                     </div>
-                                    <div
-                                      style={{
-                                        display: "flex",
-                                        justifyContent: "space-between",
-                                      }}
-                                    >
-                                      <p
-                                        style={{
-                                          fontSize: 13,
-                                          marginBottom: "unset",
-                                          marginTop: 5,
-                                        }}
-                                      >
-                                        <strong> Place of Receipt</strong>
+                                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                                      <p style={{ fontSize: 13, marginBottom: "unset", marginTop: 2 }}>
+                                        <strong>Place of Receipt</strong>
                                       </p>
-                                      <p
-                                        style={{
-                                          fontSize: 13,
-                                          marginBottom: "unset",
-                                          marginTop: 5,
-                                        }}
-                                      >
+                                      <p style={{ fontSize: 13, marginBottom: "unset", marginTop: 2 }}>
                                         {freightDetails?.port_of_loading}
                                       </p>
                                     </div>
-                                    <div
-                                      style={{
-                                        display: "flex",
-                                        justifyContent: "space-between",
-                                      }}
-                                    >
-                                      <p
-                                        style={{
-                                          fontSize: 13,
-                                          marginBottom: "unset",
-                                          marginTop: 5,
-                                        }}
-                                      >
+                                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                                      <p style={{ fontSize: 13, marginBottom: "unset", marginTop: 2 }}>
                                         <strong>Port of Loading</strong>
                                       </p>
-                                      <p
-                                        style={{
-                                          fontSize: 13,
-                                          marginBottom: "unset",
-                                          marginTop: 5,
-                                        }}
-                                      >
+                                      <p style={{ fontSize: 13, marginBottom: "unset", marginTop: 2 }}>
                                         {freightDetails?.port_of_loading}
                                       </p>
                                     </div>
-                                    <div
-                                      style={{
-                                        display: "flex",
-                                        justifyContent: "space-between",
-                                      }}
-                                    >
-                                      <p
-                                        style={{
-                                          fontSize: 13,
-                                          marginBottom: "unset",
-                                          marginTop: 5,
-                                        }}
-                                      >
+                                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                                      <p style={{ fontSize: 13, marginBottom: "unset", marginTop: 2 }}>
                                         <strong>Port of Discharge</strong>
                                       </p>
-                                      <p
-                                        className="text-dark"
-                                        style={{
-                                          fontSize: 13,
-                                          marginBottom: "unset",
-                                          marginTop: 5,
-                                        }}
-                                      >
+                                      <p className="text-dark" style={{ fontSize: 13, marginBottom: "unset", marginTop: 2 }}>
                                         {freightDetails?.post_of_discharge}
                                       </p>
                                     </div>
-                                    <div
-                                      style={{
-                                        display: "flex",
-                                        justifyContent: "space-between",
-                                      }}
-                                    >
-                                      <p
-                                        style={{
-                                          fontSize: 13,
-                                          marginBottom: "unset",
-                                          marginTop: 5,
-                                        }}
-                                      >
-                                        <strong> Place of Delivery</strong>
+                                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                                      <p style={{ fontSize: 13, marginBottom: "unset", marginTop: 2 }}>
+                                        <strong>Place of Delivery</strong>
                                       </p>
-                                      <p
-                                        style={{
-                                          fontSize: 13,
-                                          marginBottom: "unset",
-                                          marginTop: 5,
-                                        }}
-                                      >
+                                      <p style={{ fontSize: 13, marginBottom: "unset", marginTop: 2 }}>
                                         {freightDetails?.delivery_to_name}
                                       </p>
                                     </div>
-                                    <div
-                                      style={{
-                                        display: "flex",
-                                        justifyContent: "space-between",
-                                      }}
-                                    >
-                                      <p
-                                        style={{
-                                          fontSize: 13,
-                                          marginBottom: "unset",
-                                          marginTop: 5,
-                                        }}
-                                      >
-                                        <strong>Freight Collect Accepted</strong>
+                                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                                      <p style={{ fontSize: 13, marginBottom: "unset", marginTop: 2 }}>
+                                        <strong>Incoterm</strong>
                                       </p>
-                                      <p
-                                        style={{
-                                          fontSize: 13,
-                                          marginBottom: "unset",
-                                          marginTop: 5,
-                                        }}
-                                      >
-                                        {freightDetails?.quote_received}
+                                      <p style={{ fontSize: 13, marginBottom: "unset", marginTop: 2 }}>
+                                        {freightDetails?.incoterm}
                                       </p>
                                     </div>
-                                    <div
-                                      style={{
-                                        display: "flex",
-                                        justifyContent: "space-between",
-                                      }}
-                                    >
-                                      <p
-                                        style={{
-                                          fontSize: 13,
-                                          marginBottom: "unset",
-                                          marginTop: 5,
-                                        }}
-                                      >
-                                        <strong> Date</strong>
+                                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                                      <p style={{ fontSize: 13, marginBottom: "unset", marginTop: 2 }}>
+                                        <strong>Mode of Transport</strong>
                                       </p>
-                                      <p
-                                        style={{
-                                          fontSize: 13,
-                                          marginBottom: "unset",
-                                          marginTop: 5,
-                                        }}
-                                      >
-                                        {freightDetails?.date ? new Date(freightDetails.date).toLocaleDateString("en-GB") : ""}
+                                      <p style={{ fontSize: 13, marginBottom: "unset", marginTop: 2 }}>
+                                        {freightDetails?.freight}
+                                      </p>
+                                    </div>
+                                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                                      <p style={{ fontSize: 13, marginBottom: "unset", marginTop: 2 }}>
+                                        <strong>Freight No.</strong>
+                                      </p>
+                                      <p style={{ fontSize: 13, marginBottom: "unset", marginTop: 2 }}>
+                                        {freightDetails?.freight_number}
+                                      </p>
+                                    </div>
+                                  </td>
+                                </tr>
+                              </tbody>
+                            </table>
+                            <table
+                              style={{
+                                background: "#1b2245",
+                                width: "100%",
+                                color: "white",
+                                fontSize: 13,
+                                textAlign: "center",
+                                margin: "5px 0px",
+                                padding: 2,
+                              }}
+                            >
+                              <tbody>
+                                <tr>
+                                  <td style={{ fontSize: 13 }}>
+                                    Freight details
+                                  </td>
+                                </tr>
+                              </tbody>
+                            </table>
+                            <table style={{ width: "100%" }}>
+                              <tbody>
+                                <tr>
+                                  <td style={{ padding: "0px 6px" }}>
+                                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                                      <p style={{ fontSize: 13, marginBottom: "unset", marginTop: 2 }}>
+                                        <strong>Load type</strong>
+                                      </p>
+                                      <p style={{ fontSize: 13, marginBottom: "unset", marginTop: 2 }}>
+                                        {freightDetails?.fcl_lcl}
+                                      </p>
+                                    </div>
+                                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                                      <p style={{ fontSize: 13, marginBottom: "unset", marginTop: 2 }}>
+                                        <strong>Transit Priority</strong>
+                                      </p>
+                                      <p style={{ fontSize: 13, marginBottom: "unset", marginTop: 2, textTransform: "capitalize" }}>
+                                        {freightDetails?.type}
+                                      </p>
+                                    </div>
+                                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                                      <p style={{ fontSize: 13, marginBottom: "unset", marginTop: 2 }}>
+                                        <strong>Insurance</strong>
+                                      </p>
+                                      <p style={{ fontSize: 13, marginBottom: "unset", marginTop: 2, textTransform: "capitalize" }}>
+                                        {freightDetails?.insurance}
                                       </p>
                                     </div>
                                   </td>
@@ -1782,20 +1983,14 @@ export default function Supplierestimationview() {
                               >
                                 <option value="">Select</option>
                                 <option value="Note">Note</option>
-                                {originDropdown.map((item) => {
-                                  const isAlreadySelected = originRows.some(
-                                    (r) => r.admin_frieght_component_id === item.admin_frieght_component_id && r.id !== row.id
-                                  );
-                                  return (
-                                    <option
-                                      key={item.admin_frieght_component_id}
-                                      value={item.admin_frieght_component_id}
-                                      disabled={isAlreadySelected}
-                                    >
-                                      {item.code ? `${item.code} - ${item.description}` : item.description}
-                                    </option>
-                                  );
-                                })}
+                                {originDropdown.map((item) => (
+                                  <option
+                                    key={item.admin_frieght_component_id}
+                                    value={item.admin_frieght_component_id}
+                                  >
+                                    {item.code ? `${item.code} - ${item.description}` : item.description}
+                                  </option>
+                                ))}
                               </select>
                             </td>
                             <td>
@@ -2011,20 +2206,14 @@ export default function Supplierestimationview() {
                               >
                                 <option value="">Select</option>
                                 <option value="Note">Note</option>
-                                {freightDropdown.map((item) => {
-                                  const isAlreadySelected = freightRows.some(
-                                    (r) => r.admin_frieght_component_id === item.admin_frieght_component_id && r.id !== row.id
-                                  );
-                                  return (
-                                    <option
-                                      key={item.admin_frieght_component_id}
-                                      value={item.admin_frieght_component_id}
-                                      disabled={isAlreadySelected}
-                                    >
-                                      {item.code ? `${item.code} - ${item.description}` : item.description}
-                                    </option>
-                                  );
-                                })}
+                                {freightDropdown.map((item) => (
+                                  <option
+                                    key={item.admin_frieght_component_id}
+                                    value={item.admin_frieght_component_id}
+                                  >
+                                    {item.code ? `${item.code} - ${item.description}` : item.description}
+                                  </option>
+                                ))}
                               </select>
                             </td>
                             <td>
@@ -2240,20 +2429,14 @@ export default function Supplierestimationview() {
                               >
                                 <option value="">Select</option>
                                 <option value="Note">Note</option>
-                                {transitDropdown.map((item) => {
-                                  const isAlreadySelected = transitRows.some(
-                                    (r) => r.admin_frieght_component_id === item.admin_frieght_component_id && r.id !== row.id
-                                  );
-                                  return (
-                                    <option
-                                      key={item.admin_frieght_component_id}
-                                      value={item.admin_frieght_component_id}
-                                      disabled={isAlreadySelected}
-                                    >
-                                      {item.code ? `${item.code} - ${item.description}` : item.description}
-                                    </option>
-                                  );
-                                })}
+                                {transitDropdown.map((item) => (
+                                  <option
+                                    key={item.admin_frieght_component_id}
+                                    value={item.admin_frieght_component_id}
+                                  >
+                                    {item.code ? `${item.code} - ${item.description}` : item.description}
+                                  </option>
+                                ))}
                               </select>
                             </td>
                             <td>
@@ -2469,20 +2652,14 @@ export default function Supplierestimationview() {
                               >
                                 <option value="">Select</option>
                                 <option value="Note">Note</option>
-                                {destinationDropdown.map((item) => {
-                                  const isAlreadySelected = destinationRows.some(
-                                    (r) => r.admin_frieght_component_id === item.admin_frieght_component_id && r.id !== row.id
-                                  );
-                                  return (
-                                    <option
-                                      key={item.admin_frieght_component_id}
-                                      value={item.admin_frieght_component_id}
-                                      disabled={isAlreadySelected}
-                                    >
-                                      {item.code ? `${item.code} - ${item.description}` : item.description}
-                                    </option>
-                                  );
-                                })}
+                                {destinationDropdown.map((item) => (
+                                  <option
+                                    key={item.admin_frieght_component_id}
+                                    value={item.admin_frieght_component_id}
+                                  >
+                                    {item.code ? `${item.code} - ${item.description}` : item.description}
+                                  </option>
+                                ))}
                               </select>
                             </td>
                             <td>
@@ -2698,20 +2875,14 @@ export default function Supplierestimationview() {
                               >
                                 <option value="">Select</option>
                                 <option value="Note">Note</option>
-                                {adminDropdown.map((item) => {
-                                  const isAlreadySelected = adminRows.some(
-                                    (r) => r.admin_frieght_component_id === item.admin_frieght_component_id && r.id !== row.id
-                                  );
-                                  return (
-                                    <option
-                                      key={item.admin_frieght_component_id}
-                                      value={item.admin_frieght_component_id}
-                                      disabled={isAlreadySelected}
-                                    >
-                                      {item.code ? `${item.code} - ${item.description}` : item.description}
-                                    </option>
-                                  );
-                                })}
+                                {adminDropdown.map((item) => (
+                                  <option
+                                    key={item.admin_frieght_component_id}
+                                    value={item.admin_frieght_component_id}
+                                  >
+                                    {item.code ? `${item.code} - ${item.description}` : item.description}
+                                  </option>
+                                ))}
                               </select>
                             </td>
                             <td>
@@ -2909,6 +3080,27 @@ export default function Supplierestimationview() {
                           <td></td>
                         </tr>
 
+                        {/* Vessel Handling Charges */}
+                        <tr className="estimate-section-row">
+                          <td colSpan={19}>
+                            <strong>Vessel Handling Charges <i className="fa fa-plus appendIcon" style={{ cursor: "pointer" }} onClick={() => appendRow(setVesselHandlingRows)}></i></strong>
+                          </td>
+                        </tr>
+                        {renderChargeRows(vesselHandlingRowsData, setVesselHandlingRows, vesselHandlingDropdown)}
+                        <tr>
+                          <td colSpan={6}><strong>Total - Vessel Handling Charges </strong></td>
+                          <td colSpan={4}> {vesselHandlingTotalTCost.toFixed(2)} </td>
+                          <td> {vesselHandlingTotalFinalAmt.toFixed(2)} </td>
+                          <td></td>
+                          <td></td>
+                          <td></td>
+                          <td></td>
+                          <td></td>
+                          <td></td>
+                          <td></td>
+                          <td></td>
+                        </tr>
+
                         {/* Customs Charges */}
                         <tr className="estimate-section-row">
                           <td colSpan={19}>
@@ -2927,20 +3119,14 @@ export default function Supplierestimationview() {
                               >
                                 <option value="">Select</option>
                                 <option value="Note">Note</option>
-                                {customsDropdown.map((item) => {
-                                  const isAlreadySelected = customsRows.some(
-                                    (r) => r.admin_frieght_component_id === item.admin_frieght_component_id && r.id !== row.id
-                                  );
-                                  return (
-                                    <option
-                                      key={item.admin_frieght_component_id}
-                                      value={item.admin_frieght_component_id}
-                                      disabled={isAlreadySelected}
-                                    >
-                                      {item.code ? `${item.code} - ${item.description}` : item.description}
-                                    </option>
-                                  );
-                                })}
+                                {customsDropdown.map((item) => (
+                                  <option
+                                    key={item.admin_frieght_component_id}
+                                    value={item.admin_frieght_component_id}
+                                  >
+                                    {item.code ? `${item.code} - ${item.description}` : item.description}
+                                  </option>
+                                ))}
                               </select>
                             </td>
                             <td>

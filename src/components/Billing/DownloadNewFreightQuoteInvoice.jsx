@@ -124,6 +124,7 @@ export default function DownloadNewFreightQuoteInvoice() {
   const [transitRows, setTransitRows] = useState([]);
   const [destinationRows, setDestinationRows] = useState([]);
   const [adminRows, setAdminRows] = useState([]);
+  const [vesselHandlingRows, setVesselHandlingRows] = useState([]);
   const [customsRows, setCustomsRows] = useState([]);
 
   const quoteInvoiceId = location?.state?.data?.quote_invoice_id || localStorage.getItem("quote_invoice_id");
@@ -173,6 +174,7 @@ export default function DownloadNewFreightQuoteInvoice() {
         setTransitRows(filterBySection("Transit Charges"));
         setDestinationRows(filterBySection("Destination Charges"));
         setAdminRows(filterBySection("Admin Charges"));
+        setVesselHandlingRows(filterBySection("Vessel Handling Charges"));
         setCustomsRows(filterBySection("Customs Charges"));
       }
       setLoading(false);
@@ -250,6 +252,7 @@ export default function DownloadNewFreightQuoteInvoice() {
             setTransitRows(filterBySection("Transit Charges"));
             setDestinationRows(filterBySection("Destination Charges"));
             setAdminRows(filterBySection("Admin Charges"));
+            setVesselHandlingRows(filterBySection("Vessel Handling Charges"));
             setCustomsRows(filterBySection("Customs Charges"));
           }
         }
@@ -395,6 +398,16 @@ export default function DownloadNewFreightQuoteInvoice() {
   const totalAdminVat = adminRowsData.reduce((sum, item) => sum + item.calc.vat, 0);
   const totalAdminInclusive = adminRowsData.reduce((sum, item) => sum + item.calc.inclusive, 0);
 
+  const vesselHandlingRowsData = vesselHandlingRows.map((row) => ({
+    row,
+    calc: calculateRowData(row),
+  }));
+  const totalChangeRoeVesselHandling = vesselHandlingRowsData.reduce((sum, item) => sum + item.calc.finalAmt, 0);
+  const totalVesselHandlingDiscount = vesselHandlingRowsData.reduce((sum, item) => sum + item.calc.disc, 0);
+  const totalVesselHandlingExclusive = vesselHandlingRowsData.reduce((sum, item) => sum + item.calc.exclusive, 0);
+  const totalVesselHandlingVat = vesselHandlingRowsData.reduce((sum, item) => sum + item.calc.vat, 0);
+  const totalVesselHandlingInclusive = vesselHandlingRowsData.reduce((sum, item) => sum + item.calc.inclusive, 0);
+
   const customsRowsData = customsRows.map((row) => ({
     row,
     calc: calculateRowData(row),
@@ -405,10 +418,10 @@ export default function DownloadNewFreightQuoteInvoice() {
   const totalCustomsVat = customsRowsData.reduce((sum, item) => sum + item.calc.vat, 0);
   const totalCustomsInclusive = customsRowsData.reduce((sum, item) => sum + item.calc.inclusive, 0);
 
-  const grandTotalFinalAmt = totalChangeRoeOrigin + totalChangeRoeFreight + totalChangeRoeTransit + totalChangeRoeDestination + totalChangeRoeAdmin + totalChangeRoeCustoms;
-  const grandTotalDiscount = totalOriginDiscount + totalFreightDiscount + totalTransitDiscount + totalDestinationDiscount + totalAdminDiscount + totalCustomsDiscount;
-  const grandTotalExclusive = totalOriginExclusive + totalFreightExclusive + totalTransitExclusive + totalDestinationExclusive + totalAdminExclusive + totalCustomsExclusive;
-  const grandTotalVat = totalOriginVat + totalFreightVat + totalTransitVat + totalDestinationVat + totalAdminVat + totalCustomsVat;
+  const grandTotalFinalAmt = totalChangeRoeOrigin + totalChangeRoeFreight + totalChangeRoeTransit + totalChangeRoeDestination + totalChangeRoeAdmin + totalChangeRoeVesselHandling + totalChangeRoeCustoms;
+  const grandTotalDiscount = totalOriginDiscount + totalFreightDiscount + totalTransitDiscount + totalDestinationDiscount + totalAdminDiscount + totalVesselHandlingDiscount + totalCustomsDiscount;
+  const grandTotalExclusive = totalOriginExclusive + totalFreightExclusive + totalTransitExclusive + totalDestinationExclusive + totalAdminExclusive + totalVesselHandlingExclusive + totalCustomsExclusive;
+  const grandTotalVat = totalOriginVat + totalFreightVat + totalTransitVat + totalDestinationVat + totalAdminVat + totalVesselHandlingVat + totalCustomsVat;
 
   const sumofall =
     originRowsData.reduce((sum, item) => sum + item.calc.tCost, 0) +
@@ -416,6 +429,7 @@ export default function DownloadNewFreightQuoteInvoice() {
     transitRowsData.reduce((sum, item) => sum + item.calc.tCost, 0) +
     destinationRowsData.reduce((sum, item) => sum + item.calc.tCost, 0) +
     adminRowsData.reduce((sum, item) => sum + item.calc.tCost, 0) +
+    vesselHandlingRowsData.reduce((sum, item) => sum + item.calc.tCost, 0) +
     customsRowsData.reduce((sum, item) => sum + item.calc.tCost, 0);
 
   const sumofRoe = grandTotalFinalAmt;
@@ -731,6 +745,9 @@ export default function DownloadNewFreightQuoteInvoice() {
         }),
         ...buildSectionRows("Admin Charges", adminRowsData, {
           finalAmt: totalChangeRoeAdmin, disc: totalAdminDiscount, exclusive: totalAdminExclusive, vat: totalAdminVat, inclusive: totalAdminInclusive,
+        }),
+        ...buildSectionRows("Vessel Handling Charges", vesselHandlingRowsData, {
+          finalAmt: totalChangeRoeVesselHandling, disc: totalVesselHandlingDiscount, exclusive: totalVesselHandlingExclusive, vat: totalVesselHandlingVat, inclusive: totalVesselHandlingInclusive,
         }),
         ...buildSectionRows("Customs Charges", customsRowsData, {
           finalAmt: totalChangeRoeCustoms, disc: totalCustomsDiscount, exclusive: totalCustomsExclusive, vat: totalCustomsVat, inclusive: totalCustomsInclusive,
@@ -1464,6 +1481,7 @@ export default function DownloadNewFreightQuoteInvoice() {
                       {renderRowsForSection(transitRowsData, "Transit Charges")}
                       {renderRowsForSection(destinationRowsData, "Destination Charges")}
                       {renderRowsForSection(adminRowsData, "Admin Charges")}
+                      {renderRowsForSection(vesselHandlingRowsData, "Vessel Handling Charges")}
                       {renderRowsForSection(customsRowsData, "Customs Charges")}
 
                       {/* Grand Total Row */}

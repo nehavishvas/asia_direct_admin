@@ -153,6 +153,7 @@ const Order = lazy(() => import("./pages/Order"));
 const Saved = lazy(() => import("./pages/Saved"));
 const Setting = lazy(() => import("./pages/Setting"));
 const ManageCustomer = lazy(() => import("./pages/ManageCustomer"));
+const SupplierUsers = lazy(() => import("./pages/SupplierUsers"));
 const ManageStaff = lazy(() => import("./pages/ManageStaff"));
 const ManageSupplier = lazy(() => import("./pages/ManageSupplier"));
 const Notification = lazy(() => import("./pages/Notification"));
@@ -171,7 +172,7 @@ const Uniovwersalpage = lazy(() => import("./components/Uniovwersalpage"));
 export default function App() {
   const [text, setText] = useState("");
   const [permission, setPermission] = useState("");
-  console.log("25-11-26", "17:49 PM");
+  console.log("01-12-26", "16:56 PM");
 
   useEffect(() => {
     const handleDropdownClick = (event) => {
@@ -347,6 +348,11 @@ export default function App() {
                   index
                   path="/Admin/manage-customer"
                   element={<ManageCustomer />}
+                />
+                <Route
+                  index
+                  path="/Admin/supplier-users"
+                  element={<SupplierUsers />}
                 />
                 <Route
                   index

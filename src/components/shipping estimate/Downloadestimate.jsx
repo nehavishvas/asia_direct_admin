@@ -754,6 +754,7 @@ export default function Downlaodestimate() {
   const [transitRows, setTransitRows] = useState([]);
   const [destinationRows, setDestinationRows] = useState([]);
   const [adminRows, setAdminRows] = useState([]);
+  const [vesselHandlingRows, setVesselHandlingRows] = useState([]);
   const [customsRows, setCustomsRows] = useState([]);
 
   const resolveRowUnit = (unitType) => {
@@ -872,9 +873,10 @@ export default function Downlaodestimate() {
     }));
 
     if (estimateData.components && estimateData.components.length > 0) {
-      const mappedComponents = estimateData.components.map(c => ({
-        id: c.id,
+      const mappedComponents = estimateData.components.map((c, idx) => ({
+        id: c.id || `temp-${idx}-${Date.now()}`,
         db_id: c.id,
+        name: c.name || c.section_name || "",
         admin_frieght_component_id: c.admin_frieght_component_id,
         description: c.description || c.component_description || "",
         qty: c.qty !== null && c.qty !== undefined ? c.qty : "",
@@ -890,36 +892,26 @@ export default function Downlaodestimate() {
         comment: c.comment || ""
       }));
 
-      const origin = mappedComponents.filter(c => {
-        const orig = estimateData.components.find(x => x.id === c.db_id);
-        return orig && orig.name === "Origin Charges";
-      });
-      const freightC = mappedComponents.filter(c => {
-        const orig = estimateData.components.find(x => x.id === c.db_id);
-        return orig && orig.name === "Freight Charges";
-      });
-      const transit = mappedComponents.filter(c => {
-        const orig = estimateData.components.find(x => x.id === c.db_id);
-        return orig && orig.name === "Transit Charges";
-      });
-      const dest = mappedComponents.filter(c => {
-        const orig = estimateData.components.find(x => x.id === c.db_id);
-        return orig && orig.name === "Destination Charges";
-      });
-      const admin = mappedComponents.filter(c => {
-        const orig = estimateData.components.find(x => x.id === c.db_id);
-        return orig && orig.name === "Admin Charges";
-      });
-      const customs = mappedComponents.filter(c => {
-        const orig = estimateData.components.find(x => x.id === c.db_id);
-        return orig && orig.name === "Customs Charges";
-      });
+      const matchesSection = (c, sectionName) => {
+        if (c.name) return c.name === sectionName;
+        const orig = estimateData.components.find(x => x.id !== undefined && x.id === c.db_id);
+        return orig && orig.name === sectionName;
+      };
+
+      const origin = mappedComponents.filter(c => matchesSection(c, "Origin Charges"));
+      const freightC = mappedComponents.filter(c => matchesSection(c, "Freight Charges"));
+      const transit = mappedComponents.filter(c => matchesSection(c, "Transit Charges"));
+      const dest = mappedComponents.filter(c => matchesSection(c, "Destination Charges"));
+      const admin = mappedComponents.filter(c => matchesSection(c, "Admin Charges"));
+      const vesselHandling = mappedComponents.filter(c => matchesSection(c, "Vessel Handling Charges"));
+      const customs = mappedComponents.filter(c => matchesSection(c, "Customs Charges"));
 
       setOriginRows(origin);
       setFreightRows(freightC);
       setTransitRows(transit);
       setDestinationRows(dest);
       setAdminRows(admin);
+      setVesselHandlingRows(vesselHandling);
       setCustomsRows(customs);
     } else {
       const f = mapEstimateComponentsToFlatFields(estimateData);
@@ -1003,6 +995,7 @@ export default function Downlaodestimate() {
           comment: f.Destination_AdminAgrncy_comment || "",
         }
       ]);
+      setVesselHandlingRows([]);
       setCustomsRows([
         {
           id: 6,
@@ -1212,11 +1205,21 @@ export default function Downlaodestimate() {
         const rawData = response.data.data;
         const estimateData = Array.isArray(rawData) ? rawData[0] : rawData;
         if (estimateData) {
-          loadEstimateData(estimateData);
+          const mergedEstimate = location?.state?.freight?.components?.length > 0
+            ? { ...estimateData, components: location.state.freight.components }
+            : estimateData;
+          loadEstimateData(mergedEstimate);
+        } else if (location?.state?.freight?.components?.length > 0) {
+          loadEstimateData(location.state.freight);
         }
+      } else if (location?.state?.freight?.components?.length > 0) {
+        loadEstimateData(location.state.freight);
       }
     } catch (error) {
       console.error("Error fetching freight quote estimate by id:", error);
+      if (location?.state?.freight?.components?.length > 0) {
+        loadEstimateData(location.state.freight);
+      }
     }
   };
   //   const andlemodaloen = () => {
@@ -1282,6 +1285,16 @@ export default function Downlaodestimate() {
   const totalAdminVat = adminRowsData.reduce((sum, item) => sum + item.calc.vat, 0);
   const totalAdminInclusive = adminRowsData.reduce((sum, item) => sum + item.calc.inclusive, 0);
 
+  const vesselHandlingRowsData = vesselHandlingRows.map(row => ({
+    row,
+    calc: calculateRowData(row)
+  }));
+  const totalChangeRoeVesselHandling = vesselHandlingRowsData.reduce((sum, item) => sum + item.calc.finalAmt, 0);
+  const totalVesselHandlingDiscount = vesselHandlingRowsData.reduce((sum, item) => sum + item.calc.disc, 0);
+  const totalVesselHandlingExclusive = vesselHandlingRowsData.reduce((sum, item) => sum + item.calc.exclusive, 0);
+  const totalVesselHandlingVat = vesselHandlingRowsData.reduce((sum, item) => sum + item.calc.vat, 0);
+  const totalVesselHandlingInclusive = vesselHandlingRowsData.reduce((sum, item) => sum + item.calc.inclusive, 0);
+
   const customsRowsData = customsRows.map(row => ({
     row,
     calc: calculateRowData(row)
@@ -1293,10 +1306,10 @@ export default function Downlaodestimate() {
   const totalCustomsInclusive = customsRowsData.reduce((sum, item) => sum + item.calc.inclusive, 0);
 
   // Grand totals
-  const grandTotalFinalAmt = totalChangeRoeOrigin + totalChangeRoeFreight + totalChangeRoeTransit + totalChangeRoeDestination + totalChangeRoeAdmin + totalChangeRoeCustoms;
-  const grandTotalDiscount = totalOriginDiscount + totalFreightDiscount + totalTransitDiscount + totalDestinationDiscount + totalAdminDiscount + totalCustomsDiscount;
-  const grandTotalExclusive = totalOriginExclusive + totalFreightExclusive + totalTransitExclusive + totalDestinationExclusive + totalAdminExclusive + totalCustomsExclusive;
-  const grandTotalVat = totalOriginVat + totalFreightVat + totalTransitVat + totalDestinationVat + totalAdminVat + totalCustomsVat;
+  const grandTotalFinalAmt = totalChangeRoeOrigin + totalChangeRoeFreight + totalChangeRoeTransit + totalChangeRoeDestination + totalChangeRoeAdmin + totalChangeRoeVesselHandling + totalChangeRoeCustoms;
+  const grandTotalDiscount = totalOriginDiscount + totalFreightDiscount + totalTransitDiscount + totalDestinationDiscount + totalAdminDiscount + totalVesselHandlingDiscount + totalCustomsDiscount;
+  const grandTotalExclusive = totalOriginExclusive + totalFreightExclusive + totalTransitExclusive + totalDestinationExclusive + totalAdminExclusive + totalVesselHandlingExclusive + totalCustomsExclusive;
+  const grandTotalVat = totalOriginVat + totalFreightVat + totalTransitVat + totalDestinationVat + totalAdminVat + totalVesselHandlingVat + totalCustomsVat;
 
   const sumofall =
     originRowsData.reduce((sum, item) => sum + item.calc.tCost, 0) +
@@ -1304,6 +1317,7 @@ export default function Downlaodestimate() {
     transitRowsData.reduce((sum, item) => sum + item.calc.tCost, 0) +
     destinationRowsData.reduce((sum, item) => sum + item.calc.tCost, 0) +
     adminRowsData.reduce((sum, item) => sum + item.calc.tCost, 0) +
+    vesselHandlingRowsData.reduce((sum, item) => sum + item.calc.tCost, 0) +
     customsRowsData.reduce((sum, item) => sum + item.calc.tCost, 0);
 
   const sumofRoe = grandTotalFinalAmt;
@@ -1360,6 +1374,11 @@ export default function Downlaodestimate() {
       adminRowsData.forEach(({ row, calc }) => {
         if (row.description) {
           allComponents.push(mapRowToComponent(row, calc, "Admin Charges"));
+        }
+      });
+      vesselHandlingRowsData.forEach(({ row, calc }) => {
+        if (row.description) {
+          allComponents.push(mapRowToComponent(row, calc, "Vessel Handling Charges"));
         }
       });
       customsRowsData.forEach(({ row, calc }) => {
@@ -1552,6 +1571,7 @@ export default function Downlaodestimate() {
     setTransitRows([]);
     setDestinationRows([]);
     setAdminRows([]);
+    setVesselHandlingRows([]);
     setCustomsRows([]);
   }, [freightId, quoteEstimateId, quoteEstimateId2]);
 
@@ -1876,7 +1896,7 @@ export default function Downlaodestimate() {
         ["Commodity", getdata?.product_desc],
         ["Hazardous", getdata?.hazardous?.toLowerCase() === "no"
           ? "No"
-          : getdata?.hazard_type],
+          : getdata?.hazardous?.toLowerCase() === "yes" ? "Yes" : "-"],
         ["No. of Packages", getdata?.no_of_packages],
         ["Package Type", getdata?.package_type],
         ["Gross Weight (kgs)", getdata?.weight],
@@ -1986,6 +2006,9 @@ export default function Downlaodestimate() {
         }),
         ...buildSectionRows("Admin Charges", adminRowsData, {
           finalAmt: totalChangeRoeAdmin, disc: totalAdminDiscount, exclusive: totalAdminExclusive, vat: totalAdminVat, inclusive: totalAdminInclusive,
+        }),
+        ...buildSectionRows("Vessel Handling Charges", vesselHandlingRowsData, {
+          finalAmt: totalChangeRoeVesselHandling, disc: totalVesselHandlingDiscount, exclusive: totalVesselHandlingExclusive, vat: totalVesselHandlingVat, inclusive: totalVesselHandlingInclusive,
         }),
         ...buildSectionRows("Customs Charges", customsRowsData, {
           finalAmt: totalChangeRoeCustoms, disc: totalCustomsDiscount, exclusive: totalCustomsExclusive, vat: totalCustomsVat, inclusive: totalCustomsInclusive,
@@ -2467,7 +2490,7 @@ export default function Downlaodestimate() {
                                   >
                                     {getdata.hazardous?.toLowerCase() === "no"
                                       ? "No"
-                                      : getdata.hazard_type}
+                                      : getdata.hazardous?.toLowerCase() === "yes" ? "Yes" : "-"}
                                   </p>
                                 </div>
                                 <div
@@ -3371,6 +3394,25 @@ export default function Downlaodestimate() {
                             </>
                           )}
 
+                          {/* Vessel Handling Charges */}
+                          {vesselHandlingRows.length > 0 && (
+                            <>
+                              <tr className="estimate-section-row" style={{ backgroundColor: "#f0f2f5" }}>
+                                <td colSpan={11}>
+                                  <strong>Vessel Handling Charges</strong>
+                                </td>
+                              </tr>
+                              {vesselHandlingRowsData.map(({ row, calc }) => renderRow(row, calc, setVesselHandlingRows))}
+                              <tr style={{ fontWeight: "bold", backgroundColor: "#fafafa" }}>
+                                <td colSpan={7}>Total - Vessel Handling Charges</td>
+                                <td></td>
+                                <td></td>
+                                <td>{formatValue(totalVesselHandlingExclusive)}</td>
+                                <td>{formatValue(totalVesselHandlingInclusive)}</td>
+                              </tr>
+                            </>
+                          )}
+
                           {/* 6. Customs Charges */}
                           {customsRows.length > 0 && (
                             <>
@@ -3490,7 +3532,6 @@ export default function Downlaodestimate() {
                       )}
                     </div>
                   </div>
-
                   {/* <div className="text-center mt-3">
                   <button className="ship_btn" onClick={estimateCalculate}>
                     Get Quote

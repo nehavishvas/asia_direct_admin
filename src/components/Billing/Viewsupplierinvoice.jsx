@@ -92,6 +92,7 @@ export default function Viewsupplierinvoice({ hiddenPrintItem, onPrintComplete }
   const [transitDropdown, setTransitDropdown] = useState([]);
   const [destinationDropdown, setDestinationDropdown] = useState([]);
   const [adminDropdown, setAdminDropdown] = useState([]);
+  const [vesselHandlingDropdown, setVesselHandlingDropdown] = useState([]);
   const [customsDropdown, setCustomsDropdown] = useState([]);
 
   const [originRows, setOriginRows] = useState([]);
@@ -99,6 +100,7 @@ export default function Viewsupplierinvoice({ hiddenPrintItem, onPrintComplete }
   const [transitRows, setTransitRows] = useState([]);
   const [destinationRows, setDestinationRows] = useState([]);
   const [adminRows, setAdminRows] = useState([]);
+  const [vesselHandlingRows, setVesselHandlingRows] = useState([]);
   const [customsRows, setCustomsRows] = useState([]);
 
   const viewItem = hiddenPrintItem || location.state?.item;
@@ -123,6 +125,7 @@ export default function Viewsupplierinvoice({ hiddenPrintItem, onPrintComplete }
       { type: "Transit Charges", setter: setTransitDropdown },
       { type: "Destination Charges", setter: setDestinationDropdown },
       { type: "Admin Charges", setter: setAdminDropdown },
+      { type: "Vessel Handling Charges", setter: setVesselHandlingDropdown },
       { type: "Customs Charges", setter: setCustomsDropdown },
     ];
     for (const item of chargeTypes) {
@@ -189,6 +192,7 @@ export default function Viewsupplierinvoice({ hiddenPrintItem, onPrintComplete }
           setTransitRows(bySection("Transit Charges"));
           setDestinationRows(bySection("Destination Charges"));
           setAdminRows(bySection("Admin Charges"));
+          setVesselHandlingRows(bySection("Vessel Handling Charges"));
           setCustomsRows(bySection("Customs Charges"));
         } else {
           initializeDefaultRows();
@@ -208,6 +212,7 @@ export default function Viewsupplierinvoice({ hiddenPrintItem, onPrintComplete }
     setTransitRows([]);
     setDestinationRows([]);
     setAdminRows([]);
+    setVesselHandlingRows([]);
     setCustomsRows([]);
   };
 
@@ -276,6 +281,7 @@ export default function Viewsupplierinvoice({ hiddenPrintItem, onPrintComplete }
   const transitRowsData = withCalc(transitRows);
   const destinationRowsData = withCalc(destinationRows);
   const adminRowsData = withCalc(adminRows);
+  const vesselHandlingRowsData = withCalc(vesselHandlingRows);
   const customsRowsData = withCalc(customsRows);
 
   const sum = (arr, key) => arr.reduce((s, i) => s + i.calc[key], 0);
@@ -290,20 +296,22 @@ export default function Viewsupplierinvoice({ hiddenPrintItem, onPrintComplete }
   const totalChaDestinationTransitRoe = sum(destinationRowsData, "finalAmt");
   const totaAdminransit = sum(adminRowsData, "tCost");
   const totalAdminnsitRoe = sum(adminRowsData, "finalAmt");
+  const vesselHandlingTotalTCost = sum(vesselHandlingRowsData, "tCost");
+  const vesselHandlingTotalFinalAmt = sum(vesselHandlingRowsData, "finalAmt");
   const customsTotalTCost = sum(customsRowsData, "tCost");
   const customsTotalFinalAmt = sum(customsRowsData, "finalAmt");
 
   const sumofall =
-    totaAdminransit + totalChaDestinationTransit + totalChageswithOuTransit +
+    totaAdminransit + vesselHandlingTotalTCost + totalChaDestinationTransit + totalChageswithOuTransit +
     totalChageswithOutExchangeinsurance + totalChageswithOutExchange;
 
   const sumofRoe =
-    totalAdminnsitRoe + totalChaDestinationTransitRoe + transitRoe +
+    totalAdminnsitRoe + vesselHandlingTotalFinalAmt + totalChaDestinationTransitRoe + transitRoe +
     totalChangeRoeOriginaftercalcuinsurance + totalChangeRoeOrigin;
 
   const totalVatInclusive =
     [...originRowsData, ...freightRowsData, ...transitRowsData,
-    ...destinationRowsData, ...adminRowsData, ...customsRowsData]
+    ...destinationRowsData, ...adminRowsData, ...vesselHandlingRowsData, ...customsRowsData]
       .reduce((s, i) => s + i.calc.inclusive, 0);
 
   // ── helpers ────────────────────────────────────────────────────────────────
@@ -642,6 +650,7 @@ export default function Viewsupplierinvoice({ hiddenPrintItem, onPrintComplete }
         ...buildSectionRows("Transit Charges", transitRowsData, { tCost: totalChageswithOuTransit, finalAmt: transitRoe, disc: transitRowsData.reduce((s, i) => s + i.calc.disc, 0), exclusive: transitRowsData.reduce((s, i) => s + i.calc.exclusive, 0), vat: transitRowsData.reduce((s, i) => s + i.calc.vat, 0) }),
         ...buildSectionRows("Destination Charges", destinationRowsData, { tCost: totalChaDestinationTransit, finalAmt: totalChaDestinationTransitRoe, disc: destinationRowsData.reduce((s, i) => s + i.calc.disc, 0), exclusive: destinationRowsData.reduce((s, i) => s + i.calc.exclusive, 0), vat: destinationRowsData.reduce((s, i) => s + i.calc.vat, 0) }),
         ...buildSectionRows("Admin Charges", adminRowsData, { tCost: totaAdminransit, finalAmt: totalAdminnsitRoe, disc: adminRowsData.reduce((s, i) => s + i.calc.disc, 0), exclusive: adminRowsData.reduce((s, i) => s + i.calc.exclusive, 0), vat: adminRowsData.reduce((s, i) => s + i.calc.vat, 0) }),
+        ...buildSectionRows("Vessel Handling Charges", vesselHandlingRowsData, { tCost: vesselHandlingTotalTCost, finalAmt: vesselHandlingTotalFinalAmt, disc: vesselHandlingRowsData.reduce((s, i) => s + i.calc.disc, 0), exclusive: vesselHandlingRowsData.reduce((s, i) => s + i.calc.exclusive, 0), vat: vesselHandlingRowsData.reduce((s, i) => s + i.calc.vat, 0) }),
         ...buildSectionRows("Customs Charges", customsRowsData, { tCost: customsTotalTCost, finalAmt: customsTotalFinalAmt, disc: customsRowsData.reduce((s, i) => s + i.calc.disc, 0), exclusive: customsRowsData.reduce((s, i) => s + i.calc.exclusive, 0), vat: customsRowsData.reduce((s, i) => s + i.calc.vat, 0) }),
 
         // Grand total
@@ -650,9 +659,9 @@ export default function Viewsupplierinvoice({ hiddenPrintItem, onPrintComplete }
           { content: fmt(sumofRoe), styles: { fillColor: [226, 232, 240], fontStyle: "bold", halign: "right", textColor: [20, 20, 20] } },
           { content: "", styles: { fillColor: [226, 232, 240] } },
           { content: "", styles: { fillColor: [226, 232, 240] } },
-          { content: formatValuePDF([...originRowsData, ...freightRowsData, ...transitRowsData, ...destinationRowsData, ...adminRowsData, ...customsRowsData].reduce((s, i) => s + i.calc.disc, 0)), styles: { fillColor: [226, 232, 240], fontStyle: "bold", halign: "right" } },
-          { content: formatValuePDF([...originRowsData, ...freightRowsData, ...transitRowsData, ...destinationRowsData, ...adminRowsData, ...customsRowsData].reduce((s, i) => s + i.calc.exclusive, 0)), styles: { fillColor: [226, 232, 240], fontStyle: "bold", halign: "right" } },
-          { content: formatValuePDF([...originRowsData, ...freightRowsData, ...transitRowsData, ...destinationRowsData, ...adminRowsData, ...customsRowsData].reduce((s, i) => s + i.calc.vat, 0)), styles: { fillColor: [226, 232, 240], fontStyle: "bold", halign: "right" } },
+          { content: formatValuePDF([...originRowsData, ...freightRowsData, ...transitRowsData, ...destinationRowsData, ...adminRowsData, ...vesselHandlingRowsData, ...customsRowsData].reduce((s, i) => s + i.calc.disc, 0)), styles: { fillColor: [226, 232, 240], fontStyle: "bold", halign: "right" } },
+          { content: formatValuePDF([...originRowsData, ...freightRowsData, ...transitRowsData, ...destinationRowsData, ...adminRowsData, ...vesselHandlingRowsData, ...customsRowsData].reduce((s, i) => s + i.calc.exclusive, 0)), styles: { fillColor: [226, 232, 240], fontStyle: "bold", halign: "right" } },
+          { content: formatValuePDF([...originRowsData, ...freightRowsData, ...transitRowsData, ...destinationRowsData, ...adminRowsData, ...vesselHandlingRowsData, ...customsRowsData].reduce((s, i) => s + i.calc.vat, 0)), styles: { fillColor: [226, 232, 240], fontStyle: "bold", halign: "right" } },
         ],
       ];
 
@@ -734,98 +743,98 @@ export default function Viewsupplierinvoice({ hiddenPrintItem, onPrintComplete }
     if (!rowsData || rowsData.length === 0) return null;
     return (
       <>
-      <tr className="estimate-section-row">
-        <td colSpan={17}><strong>{sectionTitle}</strong></td>
-      </tr>
-      {rowsData.map(({ row, calc }) => (
-        <React.Fragment key={row.id}>
-          <tr>
-            <td>
-              <select className="supplier_form" value={row.admin_frieght_component_id || ""} disabled>
-                <option value="">Select</option>
-                <option value="Note">Note</option>
-                {dropdownOptions.map((item) => (
-                  <option key={item.admin_frieght_component_id} value={item.admin_frieght_component_id}>
-                    {item.code ? `${item.code} - ${item.description}` : item.description}
-                  </option>
-                ))}
-              </select>
-            </td>
-            <td><input className="supplier_form" type="text" disabled value={row.qty || ""} placeholder="0.00" style={{ marginBottom: 0, fontSize: 13, border: "0px" }} /></td>
-            <td>
-              <select className="select_supplier" disabled value={row.currency || "Select"} style={{ margin: 0, fontSize: 13, fontWeight: 700, paddingLeft: 5, border: 0 }}>
-                <option value="Select">Select</option>
-                <option value="RAND">RAND</option>
-                <option value="USD">USD</option>
-                <option value="INR">INR</option>
-                <option value="EURO">EURO</option>
-              </select>
-            </td>
-            <td><input className="supplier_form" type="text" disabled value={row.cost || ""} placeholder="0.00" style={{ marginBottom: 0, fontSize: 13, border: "0px" }} /></td>
-            <td>
-              <select className="select_supplier" disabled value={row.unitType || "Select"} style={{ margin: 0, fontSize: 13, fontWeight: 700, paddingLeft: 5, border: 0 }}>
-                <option value="Select">Select</option>
-                <option value="1">L/S</option>
-                <option value="2">W/M</option>
-              </select>
-            </td>
-            <td><input className="supplier_form" type="text" disabled value={resolveRowUnitDisplay(row)} placeholder="0.00" style={{ marginBottom: 0, fontSize: 13, border: "0px" }} /></td>
-            <td><input className="supplier_form" type="text" disabled value={fmt(calc.tCost)} placeholder="0.00" style={{ marginBottom: 0, fontSize: 13, border: "0px" }} /></td>
-            <td><input className="supplier_form" type="text" disabled value={row.gp_percent || ""} placeholder="0.00" style={{ marginBottom: 0, fontSize: 13, border: "0px" }} /></td>
-            <td><input className="supplier_form" type="text" disabled value={fmt(calc.salesPrice)} placeholder="0.00" style={{ marginBottom: 0, fontSize: 13, border: "0px" }} /></td>
-            <td><input className="supplier_form" disabled value={row.roe || ""} placeholder="1.00" style={{ marginBottom: 0, fontSize: 13, border: "0px" }} /></td>
-            <td><input className="supplier_form" disabled value={fmt(calc.finalAmt)} placeholder="0.00" style={{ marginBottom: 0, fontSize: 13, border: "0px" }} /></td>
-            <td>
-              <select disabled value={row.vatTyp || ""}>
-                {VAT_OPTIONS.map((opt, i) => (
-                  <option key={i} value={opt.value}>{opt.label}</option>
-                ))}
-              </select>
-            </td>
-            <td><input type="text" placeholder="0.00" disabled className="supplier_form" value={row.discPercent || ""} /></td>
-            <td><input type="text" placeholder="0.00" disabled value={fmt(calc.disc)} className="supplier_form" /></td>
-            <td><input type="text" placeholder="0.00" disabled value={fmt(calc.exclusive)} className="supplier_form" /></td>
-            <td>
-              <input
-                type="text" placeholder="0.00" disabled className="supplier_form"
-                value={
-                  row.vatTyp === "Manual VAT" || row.vatTyp === "Manual VAT (Capital Goods)"
-                    ? row.vat ?? ""
-                    : fmt(calc.vat)
-                }
-              />
-            </td>
-            <td><input type="text" placeholder="0.00" disabled value={fmt(calc.inclusive)} className="supplier_form" /></td>
-          </tr>
-          {row.comment && String(row.comment).trim() !== "" && (
+        <tr className="estimate-section-row">
+          <td colSpan={17}><strong>{sectionTitle}</strong></td>
+        </tr>
+        {rowsData.map(({ row, calc }) => (
+          <React.Fragment key={row.id}>
             <tr>
-              <td colSpan={17} style={{ width: "100%" }}>
-                <div
-                  className="supplier_form"
-                  style={{
-                    width: "100%",
-                    maxWidth: "100%",
-                    boxSizing: "border-box",
-                    whiteSpace: "normal",
-                    wordBreak: "break-word",
-                    overflowWrap: "break-word",
-                    padding: "4px 6px",
-                  }}
-                >
-                  {`Comment: ${row.comment}`}
-                </div>
+              <td>
+                <select className="supplier_form" value={row.admin_frieght_component_id || ""} disabled>
+                  <option value="">Select</option>
+                  <option value="Note">Note</option>
+                  {dropdownOptions.map((item) => (
+                    <option key={item.admin_frieght_component_id} value={item.admin_frieght_component_id}>
+                      {item.code ? `${item.code} - ${item.description}` : item.description}
+                    </option>
+                  ))}
+                </select>
               </td>
+              <td><input className="supplier_form" type="text" disabled value={row.qty || ""} placeholder="0.00" style={{ marginBottom: 0, fontSize: 13, border: "0px" }} /></td>
+              <td>
+                <select className="select_supplier" disabled value={row.currency || "Select"} style={{ margin: 0, fontSize: 13, fontWeight: 700, paddingLeft: 5, border: 0 }}>
+                  <option value="Select">Select</option>
+                  <option value="RAND">RAND</option>
+                  <option value="USD">USD</option>
+                  <option value="INR">INR</option>
+                  <option value="EURO">EURO</option>
+                </select>
+              </td>
+              <td><input className="supplier_form" type="text" disabled value={row.cost || ""} placeholder="0.00" style={{ marginBottom: 0, fontSize: 13, border: "0px" }} /></td>
+              <td>
+                <select className="select_supplier" disabled value={row.unitType || "Select"} style={{ margin: 0, fontSize: 13, fontWeight: 700, paddingLeft: 5, border: 0 }}>
+                  <option value="Select">Select</option>
+                  <option value="1">L/S</option>
+                  <option value="2">W/M</option>
+                </select>
+              </td>
+              <td><input className="supplier_form" type="text" disabled value={resolveRowUnitDisplay(row)} placeholder="0.00" style={{ marginBottom: 0, fontSize: 13, border: "0px" }} /></td>
+              <td><input className="supplier_form" type="text" disabled value={fmt(calc.tCost)} placeholder="0.00" style={{ marginBottom: 0, fontSize: 13, border: "0px" }} /></td>
+              <td><input className="supplier_form" type="text" disabled value={row.gp_percent || ""} placeholder="0.00" style={{ marginBottom: 0, fontSize: 13, border: "0px" }} /></td>
+              <td><input className="supplier_form" type="text" disabled value={fmt(calc.salesPrice)} placeholder="0.00" style={{ marginBottom: 0, fontSize: 13, border: "0px" }} /></td>
+              <td><input className="supplier_form" disabled value={row.roe || ""} placeholder="1.00" style={{ marginBottom: 0, fontSize: 13, border: "0px" }} /></td>
+              <td><input className="supplier_form" disabled value={fmt(calc.finalAmt)} placeholder="0.00" style={{ marginBottom: 0, fontSize: 13, border: "0px" }} /></td>
+              <td>
+                <select disabled value={row.vatTyp || ""}>
+                  {VAT_OPTIONS.map((opt, i) => (
+                    <option key={i} value={opt.value}>{opt.label}</option>
+                  ))}
+                </select>
+              </td>
+              <td><input type="text" placeholder="0.00" disabled className="supplier_form" value={row.discPercent || ""} /></td>
+              <td><input type="text" placeholder="0.00" disabled value={fmt(calc.disc)} className="supplier_form" /></td>
+              <td><input type="text" placeholder="0.00" disabled value={fmt(calc.exclusive)} className="supplier_form" /></td>
+              <td>
+                <input
+                  type="text" placeholder="0.00" disabled className="supplier_form"
+                  value={
+                    row.vatTyp === "Manual VAT" || row.vatTyp === "Manual VAT (Capital Goods)"
+                      ? row.vat ?? ""
+                      : fmt(calc.vat)
+                  }
+                />
+              </td>
+              <td><input type="text" placeholder="0.00" disabled value={fmt(calc.inclusive)} className="supplier_form" /></td>
             </tr>
-          )}
-        </React.Fragment>
-      ))}
-      <tr>
-        <td colSpan={6}><strong>Total - {sectionTitle}</strong></td>
-        <td colSpan={4}>{fmt(totalTCost)}</td>
-        <td>{fmt(totalFinalAmt)}</td>
-        <td colSpan={6}></td>
-      </tr>
-    </>
+            {row.comment && String(row.comment).trim() !== "" && (
+              <tr>
+                <td colSpan={17} style={{ width: "100%" }}>
+                  <div
+                    className="supplier_form"
+                    style={{
+                      width: "100%",
+                      maxWidth: "100%",
+                      boxSizing: "border-box",
+                      whiteSpace: "normal",
+                      wordBreak: "break-word",
+                      overflowWrap: "break-word",
+                      padding: "4px 6px",
+                    }}
+                  >
+                    {`Comment: ${row.comment}`}
+                  </div>
+                </td>
+              </tr>
+            )}
+          </React.Fragment>
+        ))}
+        <tr>
+          <td colSpan={6}><strong>Total - {sectionTitle}</strong></td>
+          <td colSpan={4}>{fmt(totalTCost)}</td>
+          <td>{fmt(totalFinalAmt)}</td>
+          <td colSpan={6}></td>
+        </tr>
+      </>
     );
   };
 
@@ -1024,6 +1033,7 @@ export default function Viewsupplierinvoice({ hiddenPrintItem, onPrintComplete }
                     {renderRowsForSection(transitRowsData, transitDropdown, "Transit Charges", totalChageswithOuTransit, transitRoe)}
                     {renderRowsForSection(destinationRowsData, destinationDropdown, "Destination Charges", totalChaDestinationTransit, totalChaDestinationTransitRoe)}
                     {renderRowsForSection(adminRowsData, adminDropdown, "Admin Charges", totaAdminransit, totalAdminnsitRoe)}
+                    {renderRowsForSection(vesselHandlingRowsData, vesselHandlingDropdown, "Vessel Handling Charges", vesselHandlingTotalTCost, vesselHandlingTotalFinalAmt)}
                     {renderRowsForSection(customsRowsData, customsDropdown, "Customs Charges", customsTotalTCost, customsTotalFinalAmt)}
                     <tr>
                       <td colSpan={6}><strong>Total - Charge</strong></td>
@@ -1039,7 +1049,7 @@ export default function Viewsupplierinvoice({ hiddenPrintItem, onPrintComplete }
           </section>
         </div>
       </div>
-      
+
     </>
   );
 }

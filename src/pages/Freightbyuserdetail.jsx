@@ -4,6 +4,7 @@ import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import axios from "axios";
 import { FiTrash2 } from "react-icons/fi";
 import { toast } from "react-toastify";
+
 export default function Freightbyuserdetail() {
   const infolocation = useLocation();
   const navigate = useNavigate();
@@ -64,7 +65,6 @@ export default function Freightbyuserdetail() {
                 <div className="card-body">
                   <div className="">
                     <h6 className="orgin_hd">Shipper Details</h6>
-
                   </div>
                   <div className="main_det">
                     <div className="view_box">
@@ -127,7 +127,7 @@ export default function Freightbyuserdetail() {
                       <div className="d-flex align-items-start">
                         <i class="fi fi-rr-marker build_icon"></i>
                         <div className="">
-                          <p className="client_para">{info.address_1}</p>
+                          <p className="client_para">{info.collection_address || "-"}</p>
                         </div>
                       </div>
                     </div>
@@ -155,8 +155,8 @@ export default function Freightbyuserdetail() {
                           </p>
                           <p className="client_para">
                             {info.shipment_ref === "shipper"
-                              ? " Unit 4 Villa Valencia2 Anemoon Road Glen Marais 1619 South Africa"
-                              : info.client_address_1}
+                              ? info.collection_address
+                              : " Unit 4 Villa Valencia2 Anemoon Road Glen Marais 1619 South Africa"}
                           </p>
                           <p className="client_para">
                             {info.shipment_ref === "shipper"
@@ -166,8 +166,8 @@ export default function Freightbyuserdetail() {
                           <p className="client_para">
                             {" "}
                             {info.shipment_ref === "shipper"
-                              ? "sa@asiadirect.africa "
-                              : info.client_email}
+                              ? info.client_email
+                              : "sa@asiadirect.africa"}
                           </p>
                         </div>
                       </div>
@@ -189,12 +189,12 @@ export default function Freightbyuserdetail() {
                       <div className="d-flex align-items-start">
 
                         <div className="">
-                          <p className="or_para">{info.importers_ref}</p>
+                          <p className="or_para">{info.importer_code || info.importers_ref}</p>
                           <p className="client_para">
-                            Export Code:{info?.code}
+                            Export Code:{info.export_code || info.code}
                           </p>
                           <p className="client_para">
-                            Vat Number:{info.tax_ref}
+                            Vat Number:{info.vat_number || info.tax_ref}
                           </p>
                         </div>
                       </div>
@@ -206,7 +206,7 @@ export default function Freightbyuserdetail() {
                           <p className="client_para">
                             {info.place_of_delivery}
                           </p>
-                          <p className="client_para">{info.address_1}</p>
+                          <p className="client_para">{info.delivery_address || "-"}</p>
                         </div>
                       </div>
                     </div>
@@ -222,7 +222,6 @@ export default function Freightbyuserdetail() {
                   </div>
 
                   <div className="main_det">
-
                     <div className="view_box">
                       <p className="client_para">Product Description</p>
                       <p className="or_para">{info.product_desc}</p>

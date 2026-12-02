@@ -152,6 +152,7 @@ export default function ViewQuotesInvoice({ hiddenPrintItem, onPrintComplete }) 
   const [transitDropdown, setTransitDropdown] = useState([]);
   const [destinationDropdown, setDestinationDropdown] = useState([]);
   const [adminDropdown, setAdminDropdown] = useState([]);
+  const [vesselHandlingDropdown, setVesselHandlingDropdown] = useState([]);
   const [customsDropdown, setCustomsDropdown] = useState([]);
 
   // Dynamic Rows state
@@ -160,6 +161,7 @@ export default function ViewQuotesInvoice({ hiddenPrintItem, onPrintComplete }) 
   const [transitRows, setTransitRows] = useState([]);
   const [destinationRows, setDestinationRows] = useState([]);
   const [adminRows, setAdminRows] = useState([]);
+  const [vesselHandlingRows, setVesselHandlingRows] = useState([]);
   const [customsRows, setCustomsRows] = useState([]);
 
   const viewItem = hiddenPrintItem || location.state?.item;
@@ -184,6 +186,7 @@ export default function ViewQuotesInvoice({ hiddenPrintItem, onPrintComplete }) 
       { type: "Transit Charges", setter: setTransitDropdown },
       { type: "Destination Charges", setter: setDestinationDropdown },
       { type: "Admin Charges", setter: setAdminDropdown },
+      { type: "Vessel Handling Charges", setter: setVesselHandlingDropdown },
       { type: "Customs Charges", setter: setCustomsDropdown },
     ];
 
@@ -277,6 +280,7 @@ export default function ViewQuotesInvoice({ hiddenPrintItem, onPrintComplete }) 
             setTransitRows(filterBySection("Transit Charges"));
             setDestinationRows(filterBySection("Destination Charges"));
             setAdminRows(filterBySection("Admin Charges"));
+            setVesselHandlingRows(filterBySection("Vessel Handling Charges"));
             setCustomsRows(filterBySection("Customs Charges"));
           } else {
             initializeDefaultRows();
@@ -299,6 +303,7 @@ export default function ViewQuotesInvoice({ hiddenPrintItem, onPrintComplete }) 
     setTransitRows([]);
     setDestinationRows([]);
     setAdminRows([]);
+    setVesselHandlingRows([]);
     setCustomsRows([]);
   };
 
@@ -662,6 +667,7 @@ export default function ViewQuotesInvoice({ hiddenPrintItem, onPrintComplete }) 
         ...buildSectionRows("Transit Charges", transitRowsData, { tCost: totalChageswithOuTransit, finalAmt: transitRoe, disc: sumField(transitRowsData, "disc"), exclusive: sumField(transitRowsData, "exclusive"), vat: sumField(transitRowsData, "vat") }),
         ...buildSectionRows("Destination Charges", destinationRowsData, { tCost: totalChaDestinationTransit, finalAmt: totalChaDestinationTransitRoe, disc: sumField(destinationRowsData, "disc"), exclusive: sumField(destinationRowsData, "exclusive"), vat: sumField(destinationRowsData, "vat") }),
         ...buildSectionRows("Admin Charges", adminRowsData, { tCost: totaAdminransit, finalAmt: totalAdminnsitRoe, disc: sumField(adminRowsData, "disc"), exclusive: sumField(adminRowsData, "exclusive"), vat: sumField(adminRowsData, "vat") }),
+        ...buildSectionRows("Vessel Handling Charges", vesselHandlingRowsData, { tCost: vesselHandlingTotalTCost, finalAmt: vesselHandlingTotalFinalAmt, disc: sumField(vesselHandlingRowsData, "disc"), exclusive: sumField(vesselHandlingRowsData, "exclusive"), vat: sumField(vesselHandlingRowsData, "vat") }),
         ...buildSectionRows("Customs Charges", customsRowsData, { tCost: customsTotalTCost, finalAmt: customsTotalFinalAmt, disc: sumField(customsRowsData, "disc"), exclusive: sumField(customsRowsData, "exclusive"), vat: sumField(customsRowsData, "vat") }),
 
         // Grand total
@@ -670,9 +676,9 @@ export default function ViewQuotesInvoice({ hiddenPrintItem, onPrintComplete }) 
           { content: formatValue(sumofRoe, 2), styles: { fillColor: [226, 232, 240], fontStyle: "bold", halign: "right", textColor: [20, 20, 20] } },
           { content: "", styles: { fillColor: [226, 232, 240] } },
           { content: "", styles: { fillColor: [226, 232, 240] } },
-          { content: formatValue([...originRowsData, ...freightRowsData, ...transitRowsData, ...destinationRowsData, ...adminRowsData, ...customsRowsData].reduce((s, i) => s + i.calc.disc, 0), 2), styles: { fillColor: [226, 232, 240], fontStyle: "bold", halign: "right" } },
-          { content: formatValue([...originRowsData, ...freightRowsData, ...transitRowsData, ...destinationRowsData, ...adminRowsData, ...customsRowsData].reduce((s, i) => s + i.calc.exclusive, 0), 2), styles: { fillColor: [226, 232, 240], fontStyle: "bold", halign: "right" } },
-          { content: formatValue([...originRowsData, ...freightRowsData, ...transitRowsData, ...destinationRowsData, ...adminRowsData, ...customsRowsData].reduce((s, i) => s + i.calc.vat, 0), 2), styles: { fillColor: [226, 232, 240], fontStyle: "bold", halign: "right" } },
+          { content: formatValue([...originRowsData, ...freightRowsData, ...transitRowsData, ...destinationRowsData, ...adminRowsData, ...vesselHandlingRowsData, ...customsRowsData].reduce((s, i) => s + i.calc.disc, 0), 2), styles: { fillColor: [226, 232, 240], fontStyle: "bold", halign: "right" } },
+          { content: formatValue([...originRowsData, ...freightRowsData, ...transitRowsData, ...destinationRowsData, ...adminRowsData, ...vesselHandlingRowsData, ...customsRowsData].reduce((s, i) => s + i.calc.exclusive, 0), 2), styles: { fillColor: [226, 232, 240], fontStyle: "bold", halign: "right" } },
+          { content: formatValue([...originRowsData, ...freightRowsData, ...transitRowsData, ...destinationRowsData, ...adminRowsData, ...vesselHandlingRowsData, ...customsRowsData].reduce((s, i) => s + i.calc.vat, 0), 2), styles: { fillColor: [226, 232, 240], fontStyle: "bold", halign: "right" } },
           { content: formatValue(totalVatInclusive, 2), styles: { fillColor: [226, 232, 240], fontStyle: "bold", halign: "right", textColor: [20, 20, 20] } },
         ],
       ];
@@ -844,6 +850,13 @@ export default function ViewQuotesInvoice({ hiddenPrintItem, onPrintComplete }) 
   const totaAdminransit = adminRowsData.reduce((sum, item) => sum + item.calc.tCost, 0);
   const totalAdminnsitRoe = adminRowsData.reduce((sum, item) => sum + item.calc.finalAmt, 0);
 
+  const vesselHandlingRowsData = vesselHandlingRows.map((row) => ({
+    row,
+    calc: calculateRowData(row),
+  }));
+  const vesselHandlingTotalTCost = vesselHandlingRowsData.reduce((sum, item) => sum + item.calc.tCost, 0);
+  const vesselHandlingTotalFinalAmt = vesselHandlingRowsData.reduce((sum, item) => sum + item.calc.finalAmt, 0);
+
   const customsRowsData = customsRows.map((row) => ({
     row,
     calc: calculateRowData(row),
@@ -853,6 +866,7 @@ export default function ViewQuotesInvoice({ hiddenPrintItem, onPrintComplete }) 
 
   const sumofall =
     totaAdminransit +
+    vesselHandlingTotalTCost +
     totalChaDestinationTransit +
     totalChageswithOuTransit +
     totalChageswithOutExchangeinsurance +
@@ -860,6 +874,7 @@ export default function ViewQuotesInvoice({ hiddenPrintItem, onPrintComplete }) 
 
   const sumofRoe =
     totalAdminnsitRoe +
+    vesselHandlingTotalFinalAmt +
     totalChaDestinationTransitRoe +
     transitRoe +
     totalChangeRoeOriginaftercalcuinsurance +
@@ -871,6 +886,7 @@ export default function ViewQuotesInvoice({ hiddenPrintItem, onPrintComplete }) 
     transitRowsData.reduce((sum, item) => sum + item.calc.inclusive, 0) +
     destinationRowsData.reduce((sum, item) => sum + item.calc.inclusive, 0) +
     adminRowsData.reduce((sum, item) => sum + item.calc.inclusive, 0) +
+    vesselHandlingRowsData.reduce((sum, item) => sum + item.calc.inclusive, 0) +
     customsRowsData.reduce((sum, item) => sum + item.calc.inclusive, 0);
 
   const renderRowsForSection = (rowsData, dropdownOptions, sectionTitle, totalTCost, totalFinalAmt) => {
@@ -1631,6 +1647,7 @@ export default function ViewQuotesInvoice({ hiddenPrintItem, onPrintComplete }) 
                     {renderRowsForSection(transitRowsData, transitDropdown, "Transit Charges", totalChageswithOuTransit, transitRoe)}
                     {renderRowsForSection(destinationRowsData, destinationDropdown, "Destination Charges", totalChaDestinationTransit, totalChaDestinationTransitRoe)}
                     {renderRowsForSection(adminRowsData, adminDropdown, "Admin Charges", totaAdminransit, totalAdminnsitRoe)}
+                    {renderRowsForSection(vesselHandlingRowsData, vesselHandlingDropdown, "Vessel Handling Charges", vesselHandlingTotalTCost, vesselHandlingTotalFinalAmt)}
                     {renderRowsForSection(customsRowsData, customsDropdown, "Customs Charges", customsTotalTCost, customsTotalFinalAmt)}
 
                     <tr>

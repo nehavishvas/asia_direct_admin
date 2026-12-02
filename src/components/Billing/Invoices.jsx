@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { BsThreeDotsVertical } from "react-icons/bs";
 import axios from "axios";
 import { toast } from "react-toastify";
@@ -20,6 +21,7 @@ const Invoices = () => {
     const [search, setSearch] = useState("");
     const [printItem, setPrintItem] = useState(null);
     const [hasPermission, setHasPermission] = useState(null);
+    const [openMenu, setOpenMenu] = useState(null);
     const limit = 10;
     const navigate = useNavigate();
     const location = useLocation();
@@ -71,6 +73,43 @@ const Invoices = () => {
             getInvoices(currentPage);
         }
     }, [currentPage, hasPermission]);
+
+    useEffect(() => {
+        if (!openMenu) return;
+        const handleClose = () => setOpenMenu(null);
+        const handleKeyDown = (e) => {
+            if (e.key === "Escape") setOpenMenu(null);
+        };
+        document.addEventListener("click", handleClose);
+        window.addEventListener("scroll", handleClose, true);
+        window.addEventListener("resize", handleClose);
+        document.addEventListener("keydown", handleKeyDown);
+        return () => {
+            document.removeEventListener("click", handleClose);
+            window.removeEventListener("scroll", handleClose, true);
+            window.removeEventListener("resize", handleClose);
+            document.removeEventListener("keydown", handleKeyDown);
+        };
+    }, [openMenu]);
+
+    const handleToggleActionMenu = (e, item) => {
+        e.stopPropagation();
+        if (openMenu && openMenu.item.quote_invoice_id === item.quote_invoice_id) {
+            setOpenMenu(null);
+            return;
+        }
+        const rect = e.currentTarget.getBoundingClientRect();
+        const menuHeight = 230;
+        const spaceBelow = window.innerHeight - rect.bottom;
+        const openUp = spaceBelow < menuHeight && rect.top > menuHeight;
+        setOpenMenu({
+            item,
+            top: rect.bottom + 4,
+            bottom: window.innerHeight - rect.top + 4,
+            right: Math.max(8, window.innerWidth - rect.right),
+            openUp,
+        });
+    };
 
     const getInvoices = async (pageNo = 1) => {
         setLoader(true);
@@ -253,60 +292,15 @@ const Invoices = () => {
                                                     <td>{item.sumof_vatincl !== undefined ? item.sumof_vatincl : "0.00"}</td>
                                                     <td>{item.status || "-"}</td>
                                                     <td>
-                                                        <div className="dropdown">
-                                                            <div type="button" data-bs-toggle="dropdown">
-                                                                <BsThreeDotsVertical />
-                                                            </div>
-                                                            <ul className="dropdown-menu">
-                                                                <li>
-                                                                    <button type="button"
-                                                                        className="dropdown-item"
-                                                                        onClick={() => navigate("/Admin/viewnewfreightquoteinvoice", { state: { item } })}
-                                                                    >
-                                                                        View
-                                                                    </button>
-                                                                </li>
-                                                                <li>
-                                                                    <button type="button"
-                                                                        className="dropdown-item"
-                                                                        onClick={() => setPrintItem(item)}
-                                                                    >
-                                                                        Print
-                                                                    </button>
-                                                                </li>
-                                                                <li>
-                                                                    <button type="button"
-                                                                        className="dropdown-item"
-                                                                        onClick={() => navigate("/Admin/editnewfreightquoteinvoice", { state: { item } })}
-                                                                    >
-                                                                        Edit
-                                                                    </button>
-                                                                </li>
-                                                                <li>
-                                                                    <button type="button"
-                                                                        className="dropdown-item"
-                                                                        onClick={() => handleCopyInvoice(item)}
-                                                                    >
-                                                                        Copy
-                                                                    </button>
-                                                                </li>
-                                                                <li>
-                                                                    <button
-                                                                        type="button"
-                                                                        className="dropdown-item text-danger"
-                                                                        onClick={() => deleteInvoice(item.quote_invoice_id)}
-                                                                    >
-                                                                        Delete
-                                                                    </button>
-                                                                </li>
-                                                                <li>
-                                                                    <button type="button"
-                                                                        className="dropdown-item">
-                                                                        Create Supplier Adjust
-                                                                    </button>
-                                                                </li>
-                                                            </ul>
-                                                        </div>
+                                                        <button
+                                                            type="button"
+                                                            className="btn btn-link p-1 text-dark border-0 shadow-none"
+                                                            style={{ cursor: "pointer" }}
+                                                            aria-expanded={openMenu?.item?.quote_invoice_id === item.quote_invoice_id}
+                                                            onClick={(e) => handleToggleActionMenu(e, item)}
+                                                        >
+                                                            <BsThreeDotsVertical />
+                                                        </button>
                                                     </td>
                                                 </tr>
                                             )
@@ -314,7 +308,7 @@ const Invoices = () => {
                                     ) : (
                                         <tr>
                                             <td
-                                                colSpan="10"
+                                                colSpan="11"
                                                 className="text-center"
                                             >
                                                 No Data Found
@@ -323,13 +317,113 @@ const Invoices = () => {
                                     )}
                                 </tbody>
                             </table>
-                            <CustomPagination
-                                currentPage={currentPage}
-                                totalPages={totalPage}
-                                onPageChange={(page) => handlePageChange(page)}
-                            />
                         </div>
+                        <CustomPagination
+                            currentPage={currentPage}
+                            totalPages={totalPage}
+                            onPageChange={(page) => handlePageChange(page)}
+                        />
                     </div>
+                    {openMenu &&
+                        createPortal(
+                            <ul
+                                className="dropdown-menu show shadow"
+                                style={{
+                                    position: "fixed",
+                                    top: openMenu.openUp ? "auto" : `${openMenu.top}px`,
+                                    bottom: openMenu.openUp ? `${openMenu.bottom}px` : "auto",
+                                    right: `${openMenu.right}px`,
+                                    left: "auto",
+                                    zIndex: 9999,
+                                    margin: 0,
+                                    fontSize: "12px",
+                                    "--bs-dropdown-font-size": "12px",
+                                }}
+                                onClick={(e) => e.stopPropagation()}
+                            >
+                                <li>
+                                    <button
+                                        type="button"
+                                        className="dropdown-item"
+                                        style={{ fontSize: "12px" }}
+                                        onClick={() => {
+                                            const target = openMenu.item;
+                                            setOpenMenu(null);
+                                            navigate("/Admin/viewnewfreightquoteinvoice", { state: { item: target } });
+                                        }}
+                                    >
+                                        View
+                                    </button>
+                                </li>
+                                <li>
+                                    <button
+                                        type="button"
+                                        className="dropdown-item"
+                                        style={{ fontSize: "12px" }}
+                                        onClick={() => {
+                                            const target = openMenu.item;
+                                            setOpenMenu(null);
+                                            setPrintItem(target);
+                                        }}
+                                    >
+                                        Print
+                                    </button>
+                                </li>
+                                <li>
+                                    <button
+                                        type="button"
+                                        className="dropdown-item"
+                                        style={{ fontSize: "12px" }}
+                                        onClick={() => {
+                                            const target = openMenu.item;
+                                            setOpenMenu(null);
+                                            navigate("/Admin/editnewfreightquoteinvoice", { state: { item: target } });
+                                        }}
+                                    >
+                                        Edit
+                                    </button>
+                                </li>
+                                <li>
+                                    <button
+                                        type="button"
+                                        className="dropdown-item"
+                                        style={{ fontSize: "12px" }}
+                                        onClick={() => {
+                                            const target = openMenu.item;
+                                            setOpenMenu(null);
+                                            handleCopyInvoice(target);
+                                        }}
+                                    >
+                                        Copy
+                                    </button>
+                                </li>
+                                <li>
+                                    <button
+                                        type="button"
+                                        className="dropdown-item text-danger"
+                                        style={{ fontSize: "12px" }}
+                                        onClick={() => {
+                                            const targetId = openMenu.item.quote_invoice_id;
+                                            setOpenMenu(null);
+                                            deleteInvoice(targetId);
+                                        }}
+                                    >
+                                        Delete
+                                    </button>
+                                </li>
+                                <li>
+                                    <button
+                                        type="button"
+                                        className="dropdown-item"
+                                        style={{ fontSize: "12px" }}
+                                        onClick={() => setOpenMenu(null)}
+                                    >
+                                        Create Supplier Adjust
+                                    </button>
+                                </li>
+                            </ul>,
+                            document.body
+                        )}
                     {printItem && (
                         <ViewNewFreightQuoteInvoice
                             hiddenPrintItem={printItem}
