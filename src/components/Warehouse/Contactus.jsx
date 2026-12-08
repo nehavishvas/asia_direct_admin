@@ -4,8 +4,10 @@ import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { FiTrash2 } from "react-icons/fi";
 import CustomPagination from "../common/CustomPagination";
+import { useStaffPermissions } from "../../utils/permissions";
 const pageSize = 10;
 export default function Contactus() {
+  const { requirePermission } = useStaffPermissions();
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [data, setData] = useState([]);
@@ -117,7 +119,11 @@ export default function Contactus() {
                           /> */}
                           <FiTrash2
                             className="action-icon-delete"
-                            onClick={() => deleteContact(item.id)}
+                            onClick={() =>
+                              requirePermission("/Admin/delete-contact-us", () =>
+                                deleteContact(item.id)
+                              )
+                            }
                           />
                         </td>
                       </tr>

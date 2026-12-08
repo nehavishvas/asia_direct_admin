@@ -8,11 +8,13 @@ import { useNavigate, useLocation } from "react-router-dom";
 import Swal from "sweetalert2";
 import ViewNewFreightQuoteInvoice from "./ViewNewFreightQuoteInvoice";
 import CustomPagination from "../common/CustomPagination";
+import { useStaffPermissions } from "../../utils/permissions";
 
 const Invoices = () => {
     const userdata = JSON.parse(localStorage.getItem("data123") || "{}");
     const userid = userdata?.id;
     const usertype = userdata?.user_type;
+    const { requirePermission } = useStaffPermissions();
 
     const [data, setData] = useState([]);
     const [loader, setLoader] = useState(false);
@@ -220,13 +222,13 @@ const Invoices = () => {
                             <div className="d-flex gap-2">
                                 <button
                                     className="btn btn-secondary"
-                                    onClick={naviagetpage}
+                                    onClick={() => requirePermission("/Admin/add-invoice", naviagetpage)}
                                 >
                                     Add Quote Invoice
                                 </button>
                                 <button
                                     className="btn btn-secondary"
-                                    onClick={() => navigate("/Admin/customer-invoices-report")}
+                                    onClick={() => requirePermission("/Admin/customer-invoices-report", () => navigate("/Admin/customer-invoices-report"))}
                                 >
                                     Customer Invoices Report
                                 </button>
@@ -349,7 +351,9 @@ const Invoices = () => {
                                         onClick={() => {
                                             const target = openMenu.item;
                                             setOpenMenu(null);
-                                            navigate("/Admin/viewnewfreightquoteinvoice", { state: { item: target } });
+                                            requirePermission("/Admin/view-invoice", () => {
+                                                navigate("/Admin/viewnewfreightquoteinvoice", { state: { item: target } });
+                                            });
                                         }}
                                     >
                                         View
@@ -363,7 +367,9 @@ const Invoices = () => {
                                         onClick={() => {
                                             const target = openMenu.item;
                                             setOpenMenu(null);
-                                            setPrintItem(target);
+                                            requirePermission("/Admin/print-invoice", () => {
+                                                setPrintItem(target);
+                                            });
                                         }}
                                     >
                                         Print
@@ -377,7 +383,9 @@ const Invoices = () => {
                                         onClick={() => {
                                             const target = openMenu.item;
                                             setOpenMenu(null);
-                                            navigate("/Admin/editnewfreightquoteinvoice", { state: { item: target } });
+                                            requirePermission("/Admin/edit-invoice", () => {
+                                                navigate("/Admin/editnewfreightquoteinvoice", { state: { item: target } });
+                                            });
                                         }}
                                     >
                                         Edit
@@ -391,7 +399,9 @@ const Invoices = () => {
                                         onClick={() => {
                                             const target = openMenu.item;
                                             setOpenMenu(null);
-                                            handleCopyInvoice(target);
+                                            requirePermission("/Admin/copy-invoice", () => {
+                                                handleCopyInvoice(target);
+                                            });
                                         }}
                                     >
                                         Copy
@@ -405,7 +415,9 @@ const Invoices = () => {
                                         onClick={() => {
                                             const targetId = openMenu.item.quote_invoice_id;
                                             setOpenMenu(null);
-                                            deleteInvoice(targetId);
+                                            requirePermission("/Admin/delete-invoice", () => {
+                                                deleteInvoice(targetId);
+                                            });
                                         }}
                                     >
                                         Delete
@@ -416,7 +428,10 @@ const Invoices = () => {
                                         type="button"
                                         className="dropdown-item"
                                         style={{ fontSize: "12px" }}
-                                        onClick={() => setOpenMenu(null)}
+                                        onClick={() => {
+                                            setOpenMenu(null);
+                                            requirePermission("/Admin/create-supplier-adjust");
+                                        }}
                                     >
                                         Create Supplier Adjust
                                     </button>

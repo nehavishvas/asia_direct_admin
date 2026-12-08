@@ -39,6 +39,9 @@ import FolderIcon from "@mui/icons-material/Folder";
 import QrCodeScannerOutlinedIcon from "@mui/icons-material/QrCodeScannerOutlined";
 import { Group } from "@mui/icons-material";
 import CompanyAddresses from "../../pages/CompanyAddresses";
+import { useStaffPermissions, PERMISSION_DENIED_MESSAGE } from "../../utils/permissions";
+import { toast } from "react-toastify";
+
 const routes = [
   {
     path: "/Admin/dashboard",
@@ -376,10 +379,15 @@ const routes = [
         icon: <PeopleAltOutlinedIcon />,
       },
       {
-        path: "/Admin/supplier-users",
-        name: "Supplier Users",
-        icon: <SupervisorAccountOutlinedIcon />,
+        path: "/Admin/manage-supplier",
+        name: "Manage Suppliers",
+        icon: <LocalShippingOutlinedIcon />,
       },
+      // {
+      //   path: "/Admin/supplier-users",
+      //   name: "Supplier Users",
+      //   icon: <SupervisorAccountOutlinedIcon />,
+      // },
       {
         path: "/Admin/manage-staff",
         name: "Manage Staff",
@@ -402,11 +410,7 @@ const routes = [
         name: "Warehouse",
         icon: <OtherHousesOutlinedIcon />,
       },
-       {
-        path: "/Admin/manage-supplier",
-        name: "Manage Suppliers",
-        icon: <LocalShippingOutlinedIcon />,
-      },
+       
       {
         path: "/Admin/Customesclearingagent",
         name: "Customs Clearing Agent",
@@ -426,6 +430,11 @@ const routes = [
         path: "/Admin/RoadTransporter",
         name: "Road Transport",
         icon: <Groups2OutlinedIcon />,
+      },
+      {
+        path: "/Admin/supplier-companies",
+        name: "Supplier Companies",
+        icon: <OtherHousesOutlinedIcon />,
       },
     ],
   },
@@ -483,17 +492,31 @@ const SideBar = ({ children, isMobileDrawer = false, onCloseMobile }) => {
   const [openDropdown, setOpenDropdown] = useState(null);
   const [openSubDropdown, setOpenSubDropdown] = useState({});
   const usertype = JSON.parse(localStorage.getItem("data123") || "{}")?.user_type;
-  let filteredRoutes = routes.filter((route) => {
-    if (route.path === "/Admin/TaskManagerstaff") {
-      return usertype !== "1";
-    }
-    return true;
-  });
+  const { canAccessRoute, permissionsLoaded, isAdmin } = useStaffPermissions();
 
-  // ✅ yaha add karo userControlRoutes
-  if (usertype === "1") {
-    filteredRoutes.push(userControlRoutes);
-  }
+  const filterSidebarItems = (items) => {
+    if (!Array.isArray(items)) return [];
+    return items.reduce((acc, item) => {
+      if (item.path === "/Admin/TaskManagerstaff") {
+        if (String(usertype) !== "1") acc.push(item);
+        return acc;
+      }
+      if (Array.isArray(item.subRoutes) && item.subRoutes.length > 0) {
+        const visibleSubRoutes = filterSidebarItems(item.subRoutes);
+        if (visibleSubRoutes.length > 0) {
+          acc.push({ ...item, subRoutes: visibleSubRoutes });
+        }
+        return acc;
+      }
+      acc.push(item);
+      return acc;
+    }, []);
+  };
+
+  let filteredRoutes = filterSidebarItems(routes);
+
+  // Keep User Control visible for both admin and staff; gated on click/route
+  filteredRoutes.push(userControlRoutes);
 
   useEffect(() => {
     if (isMobileDrawer) return;
@@ -517,7 +540,12 @@ const SideBar = ({ children, isMobileDrawer = false, onCloseMobile }) => {
   // When in mobile drawer, effectively always open so all labels and submenus show
   const effectiveIsOpen = isMobileDrawer ? true : isOpen;
 
-  const handleNavClick = () => {
+  const handleNavClick = (e, routePath) => {
+    if (!isAdmin && (!permissionsLoaded || !canAccessRoute(routePath))) {
+      e.preventDefault();
+      toast.error(PERMISSION_DENIED_MESSAGE);
+      return;
+    }
     if (isMobileDrawer && onCloseMobile) {
       onCloseMobile();
     }
@@ -609,7 +637,7 @@ const SideBar = ({ children, isMobileDrawer = false, onCloseMobile }) => {
                                   isActive ? "link active" : "link"
                                 }
                                 style={{ cursor: "pointer" }}
-                                onClick={handleNavClick}
+                                onClick={(e) => handleNavClick(e, nestedRoute.path)}
                               >
                                 <div className="icon ms-4">{nestedRoute.icon}</div>
                                 {effectiveIsOpen && (
@@ -630,7 +658,7 @@ const SideBar = ({ children, isMobileDrawer = false, onCloseMobile }) => {
                         isActive ? "link active" : "link"
                       }
                       style={{ cursor: "pointer" }}
-                      onClick={handleNavClick}
+                      onClick={(e) => handleNavClick(e, subRoute.path)}
                     >
                       <div className="icon ms-4">{subRoute.icon}</div>
                       {effectiveIsOpen && (
@@ -651,7 +679,7 @@ const SideBar = ({ children, isMobileDrawer = false, onCloseMobile }) => {
           className={({ isActive }) =>
             isActive ? "link active" : "link"
           }
-          onClick={handleNavClick}
+          onClick={(e) => handleNavClick(e, route.path)}
         >
           <div className="icon">{route.icon}</div>
           <AnimatePresence>

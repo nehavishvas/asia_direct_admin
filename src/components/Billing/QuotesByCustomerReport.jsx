@@ -137,11 +137,10 @@ const QuotesByCustomerReport = () => {
     const checkPermission = async () => {
         try {
             if (!userid || !usertype) {
-                setHasPermission(true);
-                await fetchReportData();
+                setHasPermission(false);
                 return;
             }
-            if (usertype?.toLowerCase() === "admin" || usertype?.toLowerCase() === "superadmin" || userdata?.role === "admin") {
+            if (usertype?.toLowerCase() === "admin" || usertype?.toLowerCase() === "superadmin" || userdata?.role === "admin" || usertype === "1" || usertype === 1) {
                 setHasPermission(true);
                 await fetchReportData();
                 return;
@@ -167,13 +166,13 @@ const QuotesByCustomerReport = () => {
                     setHasPermission(true);
                     await fetchReportData();
                 } else {
-                    setHasPermission(true);
-                    await fetchReportData();
+                    setHasPermission(false);
+                    toast.error("You don't have permission to access this page");
                 }
             }
         } catch (error) {
-            setHasPermission(true);
-            await fetchReportData();
+            setHasPermission(false);
+            toast.error(error.response?.data?.message || "You don't have permission to access this page");
         }
     };
 

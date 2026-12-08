@@ -29,6 +29,7 @@ import SupportAgentSharpIcon from "@mui/icons-material/SupportAgentSharp";
 import CloseIcon from "@mui/icons-material/Close";
 import ClearIcon from "@mui/icons-material/Clear";
 import CustomPagination from "./components/common/CustomPagination";
+import { useStaffPermissions } from "./utils/permissions";
 
 const getDate30DaysAgo = () => {
   const d = new Date();
@@ -50,6 +51,7 @@ const getTodayDateString = () => {
 const pageSize = 10;
 export default function Managefreight() {
   const navigate = useNavigate();
+  const { requirePermission } = useStaffPermissions();
   const [priority, setPriority] = useState({
     priority: "",
   });
@@ -1592,16 +1594,18 @@ export default function Managefreight() {
                       PDF Report
                     </button>
                   </div> */}
-                  <div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        navigate("/Admin/Addfreight");
-                      }}
-                    >
-                      Add
-                    </button>
-                  </div>
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          requirePermission("/Admin/Addfreight", () => {
+                          navigate("/Admin/Addfreight");
+                          })
+                        }
+                      >
+                        Add
+                      </button>
+                    </div>
                 </div>
               </div>
             </div>
@@ -1736,25 +1740,27 @@ export default function Managefreight() {
                                                   />
                                                   Quote Status History
                                                 </a>
-                                                <a
-                                                  style={{ cursor: "pointer" }}
-                                                  className="dropdown-item li_icon"
-                                                  onClick={() => {
-                                                    handlelcickseedata1212(
-                                                      item,
-                                                    );
-                                                  }}
-                                                >
-                                                  <SupportAgentSharpIcon
-                                                    style={{
-                                                      color: "rgb(27 34 69)",
-                                                      cursor: "pointer",
-                                                      marginRight: "10px",
-                                                      width: "20px",
-                                                    }}
-                                                  />
-                                                  Custom Clearance
-                                                </a>
+                                                  <a
+                                                    style={{ cursor: "pointer" }}
+                                                    className="dropdown-item li_icon"
+                                                    onClick={() =>
+                                                      requirePermission("/AssignFreightToClearing", () => {
+                                                      handlelcickseedata1212(
+                                                        item,
+                                                      );
+                                                      })
+                                                    }
+                                                  >
+                                                    <SupportAgentSharpIcon
+                                                      style={{
+                                                        color: "rgb(27 34 69)",
+                                                        cursor: "pointer",
+                                                        marginRight: "10px",
+                                                        width: "20px",
+                                                      }}
+                                                    />
+                                                    Custom Clearance
+                                                  </a>
                                                 <a
                                                   className="dropdown-item li_icon"
                                                   data-bs-toggle="modal"
@@ -1771,20 +1777,22 @@ export default function Managefreight() {
                                                   />
                                                   Edit
                                                 </a>
-                                                <a
-                                                  style={{ cursor: "pointer" }}
-                                                  className="dropdown-item li_icon"
-                                                  onClick={() => {
-                                                    handledelete(
-                                                      item.freight_id,
-                                                    );
-                                                  }}
-                                                >
-                                                  <FiTrash2
-                                                    className="action-icon-delete me-2"
-                                                  />{" "}
-                                                  Delete
-                                                </a>
+                                                  <a
+                                                    style={{ cursor: "pointer" }}
+                                                    className="dropdown-item li_icon"
+                                                    onClick={() =>
+                                                      requirePermission("/delete-freight", () => {
+                                                      handledelete(
+                                                        item.freight_id,
+                                                      );
+                                                      })
+                                                    }
+                                                  >
+                                                    <FiTrash2
+                                                      className="action-icon-delete me-2"
+                                                    />{" "}
+                                                    Delete
+                                                  </a>
                                                 <a
                                                   style={{ cursor: "pointer" }}
                                                   className="dropdown-item li_icon"
@@ -1830,33 +1838,35 @@ export default function Managefreight() {
                                                     </p>
                                                   </div>
                                                 </a> */}
-                                                <a
-                                                  className="dropdown-item li_icon"
-                                                  onClick={() => {
-                                                    hanldeclicknavi(
-                                                      item.freight_id,
-                                                    );
-                                                  }}
-                                                >
-                                                  <div
-                                                    style={{
-                                                      cursor: "pointer",
-                                                    }}
+                                                  <a
+                                                    className="dropdown-item li_icon"
+                                                    onClick={() =>
+                                                      requirePermission("/Admin/shipping-estimate", () => {
+                                                      hanldeclicknavi(
+                                                        item.freight_id,
+                                                      );
+                                                      })
+                                                    }
                                                   >
-                                                    <p className="mb-0">
-                                                      <i
-                                                        class="fi fi-ss-document-signed"
-                                                        style={{
-                                                          marginRight: "10px",
-                                                          width: "20px",
-                                                          color:
-                                                            "rgb(27 34 69)",
-                                                        }}
-                                                      ></i>
-                                                      Estimate Quote New
-                                                    </p>
-                                                  </div>
-                                                </a>
+                                                    <div
+                                                      style={{
+                                                        cursor: "pointer",
+                                                      }}
+                                                    >
+                                                      <p className="mb-0">
+                                                        <i
+                                                          class="fi fi-ss-document-signed"
+                                                          style={{
+                                                            marginRight: "10px",
+                                                            width: "20px",
+                                                            color:
+                                                              "rgb(27 34 69)",
+                                                          }}
+                                                        ></i>
+                                                        Estimate Quote New
+                                                      </p>
+                                                    </div>
+                                                  </a>
                                                 <a
                                                   className="dropdown-item li_icon"
                                                   onClick={() => {
@@ -1884,24 +1894,26 @@ export default function Managefreight() {
                                                     </p>
                                                   </div>
                                                 </a>
-                                                <a
-                                                  className="dropdown-item li_icon"
-                                                  onClick={() => {
-                                                    AttchQuote(item);
-                                                  }}
-                                                >
-                                                  <div className="">
-                                                    <MdDriveFileMoveOutline
-                                                      className="text-success"
-                                                      style={{
-                                                        color: "rgb(27 34 69)",
-                                                        marginRight: "10px",
-                                                        width: "20px",
-                                                      }}
-                                                    />
-                                                    Attach Quote
-                                                  </div>
-                                                </a>
+                                                  <a
+                                                    className="dropdown-item li_icon"
+                                                    onClick={() =>
+                                                      requirePermission("/AttachedShippingEstimate", () => {
+                                                      AttchQuote(item);
+                                                      })
+                                                    }
+                                                  >
+                                                    <div className="">
+                                                      <MdDriveFileMoveOutline
+                                                        className="text-success"
+                                                        style={{
+                                                          color: "rgb(27 34 69)",
+                                                          marginRight: "10px",
+                                                          width: "20px",
+                                                        }}
+                                                      />
+                                                      Attach Quote
+                                                    </div>
+                                                  </a>
 
                                                 <a
                                                   className="dropdown-item li_icon"
@@ -1959,24 +1971,26 @@ export default function Managefreight() {
                                                     Assign Freight
                                                   </div>
                                                 </a>
-                                                <a
-                                                  className="dropdown-item li_icon"
-                                                  onClick={() => {
-                                                    handlemoveOrder(item);
-                                                  }}
-                                                >
-                                                  <div className="">
-                                                    <MdDriveFileMoveOutline
-                                                      className="text-success"
-                                                      style={{
-                                                        color: "rgb(27 34 69)",
-                                                        marginRight: "10px",
-                                                        width: "20px",
-                                                      }}
-                                                    />
-                                                    Inorder
-                                                  </div>
-                                                </a>
+                                                  <a
+                                                    className="dropdown-item li_icon"
+                                                    onClick={() =>
+                                                      requirePermission("/MoveToOrder", () => {
+                                                      handlemoveOrder(item);
+                                                      })
+                                                    }
+                                                  >
+                                                    <div className="">
+                                                      <MdDriveFileMoveOutline
+                                                        className="text-success"
+                                                        style={{
+                                                          color: "rgb(27 34 69)",
+                                                          marginRight: "10px",
+                                                          width: "20px",
+                                                        }}
+                                                      />
+                                                      Inorder
+                                                    </div>
+                                                  </a>
                                               </div>
                                             </div>
                                           </div>

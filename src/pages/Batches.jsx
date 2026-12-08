@@ -23,8 +23,10 @@ import { CopyAll } from "@mui/icons-material";
 import Swal from "sweetalert2";
 import PrintIcon from "@mui/icons-material/Print";
 import CustomPagination from "../components/common/CustomPagination";
+import { useStaffPermissions } from "../utils/permissions";
 
 export default function Batches() {
+  const { requirePermission } = useStaffPermissions();
   const userid = JSON.parse(localStorage.getItem("data123"))?.id;
   const usertype = JSON.parse(localStorage.getItem("data123"))?.user_type;
   const [hasPermission, setHasPermission] = useState(null);
@@ -607,7 +609,9 @@ export default function Batches() {
                         <Button
                           variant="contained"
                           className="btn_batch"
-                          onClick={openModal}
+                          onClick={() =>
+                            requirePermission("/createBatch", openModal)
+                          }
                         >
                           Add Batch
                         </Button>
@@ -828,7 +832,9 @@ export default function Batches() {
                                         <li
                                           className="page_list"
                                           style={{ cursor: "pointer", fontSize: "15px" }}
-                                          onClick={() => openModal2(item.id)}
+                                          onClick={() =>
+                                            requirePermission("/updateBatch", () => openModal2(item.id))
+                                          }
                                         >
                                           <ContentCopyIcon /> Edit Batch
                                         </li>
@@ -836,7 +842,9 @@ export default function Batches() {
                                         <li
                                           className="page_list"
                                           style={{ cursor: "pointer", fontSize: "15px" }}
-                                          onClick={() => track(item?.id)}
+                                          onClick={() =>
+                                            requirePermission("/Admin/Trackbatch", () => track(item?.id))
+                                          }
                                         >
                                           <RoomIcon /> Track Batch
                                         </li>
@@ -863,7 +871,9 @@ export default function Batches() {
                                             <li
                                               className="page_list"
                                               style={{ cursor: "pointer", fontSize: "15px" }}
-                                              onClick={() => track123(item)}
+                                              onClick={() =>
+                                                requirePermission("/AssignBatchToClearing", () => track123(item))
+                                              }
                                             >
                                               <WarehouseIcon /> Assign Clearing
                                             </li>
@@ -871,7 +881,9 @@ export default function Batches() {
                                             <li
                                               className="page_list"
                                               style={{ cursor: "pointer", fontSize: "15px" }}
-                                              onClick={() => handleclickdelete(item?.id)}
+                                              onClick={() =>
+                                                requirePermission("/deleteBatche", () => handleclickdelete(item?.id))
+                                              }
                                             >
                                               <FiTrash2 className="action-icon-delete me-1" /> Delete Batch
                                             </li>

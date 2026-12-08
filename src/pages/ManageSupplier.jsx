@@ -1,12 +1,14 @@
 import axios from "axios";
 import React, { useEffect, useState } from "react";
-import { FiEdit, FiTrash2 } from "react-icons/fi";
+import { FiEdit, FiEye, FiTrash2 } from "react-icons/fi";
 import { toast } from "react-toastify";
 import Swal from "sweetalert2";
 import CloseIcon from "@mui/icons-material/Close";
 import WarehouseIcon from "@mui/icons-material/Warehouse";
 import CustomPagination from "../components/common/CustomPagination";
+import { useStaffPermissions } from "../utils/permissions";
 const pageSize = 10;
+
 const SERVICE_TYPES = [
   { value: "all", label: "All" },
   { value: "shipping", label: "Shipping" },
@@ -28,13 +30,14 @@ const FACILITY_CATEGORIES = [
   { key: "transporters", label: "Transporters", icon: "🚚" },
 ];
 const emptySupplierForm = {
+  supplier_company_id: "",
   supplier_email: "",
   supplier_name: "",
   supplier_phone: "",
   supplier_country: "",
   country_code: "",
   password: "",
-  user_type: "",
+  user_type: "1",
   company_name: "",
   address: "",
   country_based: "",
@@ -49,17 +52,24 @@ const Field = ({ label, children, col = "col-12 col-md-6" }) => (
 );
 
 export default function ManageSupplier() {
+  const { requirePermission } = useStaffPermissions();
   const userdata = JSON.parse(localStorage.getItem("data123") || "{}");
   const userid = userdata?.id;
   const usertype = userdata?.user_type;
   const [hasPermission, setHasPermission] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [data, setData] = useState([]);
+  const [supplierCompanies, setSupplierCompanies] = useState([]);
+  const [companyFilter, setCompanyFilter] = useState("");
   const [countruies, setCountruies] = useState([]);
   const [loader, setLoader] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isModalOpen2, setIsModalOpen2] = useState(false);
+  const [isViewModalOpen, setIsViewModalOpen] = useState(false);
+  const [viewData, setViewData] = useState(null);
+  const [viewLoading, setViewLoading] = useState(false);
+  const [passwordEditable, setPasswordEditable] = useState(false);
   const [pagenationData, setPagenationData] = useState(1);
   const [input, setInput] = useState({ ...emptySupplierForm });
   const [inputdata, setInputdata] = useState({
@@ -108,7 +118,7 @@ export default function ManageSupplier() {
       );
       if (response.data && response.data.success === true) {
         setHasPermission(true);
-        getdata(currentPage, searchQuery);
+        getdata(currentPage, searchQuery, companyFilter);
       } else {
         setHasPermission(false);
         toast.error("Permission Denied: You don't have access to this page");
@@ -123,7 +133,7 @@ export default function ManageSupplier() {
   };
 
   // ---------------- FETCH DATA ----------------
-  const getdata = async (page = 1, search = "") => {
+  const getdata = async (page = 1, search = "", companyId = companyFilter) => {
     try {
       setLoader(true);
 
@@ -132,18 +142,34 @@ export default function ManageSupplier() {
         limit: pageSize,
         search: search,
       };
+      if (companyId !== "" && companyId !== undefined && companyId !== null) {
+        payload.supplier_company_id = Number(companyId);
+      }
 
       const response = await axios.post(
         `${process.env.REACT_APP_BASE_URL}new-supplier-list`,
         payload
       );
 
-      setData(response.data.data);
+      setData(response.data.data || []);
       setPagenationData(response.data);
     } catch (error) {
       toast.error("Error fetching suppliers");
     } finally {
       setLoader(false);
+    }
+  };
+
+  const fetchSupplierCompanies = async () => {
+    try {
+      const response = await axios.get(
+        `${process.env.REACT_APP_BASE_URL}getSupplierCompanyList`
+      );
+      if (response.data?.success) {
+        setSupplierCompanies(response.data.data || []);
+      }
+    } catch (error) {
+      console.error("Error fetching supplier companies:", error);
     }
   };
 
@@ -159,35 +185,88 @@ export default function ManageSupplier() {
     );
   });
 
-  const totalPages = Math.ceil(pagenationData.total / pagenationData.limit);
+  const totalPages = Math.max(1, Math.ceil((pagenationData?.total || 0) / (pagenationData?.limit || pageSize)));
+
+  const resolveCountryBasedValue = (val) => {
+    if (val === "" || val == null) return "";
+    const str = String(val).trim();
+    const byId = countruies.find((c) => String(c.id) === str);
+    if (byId) return String(byId.id);
+    const byName = countruies.find((c) => c.name?.toLowerCase() === str.toLowerCase());
+    return byName ? String(byName.id) : str;
+  };
+
+  const applyCompanySelection = (prev, companyId, isEdit = false) => {
+    if (!companyId) {
+      return {
+        ...prev,
+        supplier_company_id: "",
+        ...(!isEdit
+          ? {
+              company_name: "",
+              service_type: "",
+              country_based: "",
+              supplier_country: "",
+            }
+          : {}),
+      };
+    }
+
+    const selectedCompany = supplierCompanies.find(
+      (c) => String(c.id) === String(companyId)
+    );
+    if (!selectedCompany) {
+      return { ...prev, supplier_company_id: companyId };
+    }
+
+    return {
+      ...prev,
+      supplier_company_id: String(selectedCompany.id),
+      company_name: selectedCompany.company_name || "",
+      service_type: selectedCompany.service_type || "",
+      country_based: resolveCountryBasedValue(selectedCompany.country_based),
+      supplier_country:
+        selectedCompany.country != null ? String(selectedCompany.country) : "",
+    };
+  };
 
   // ---------------- HANDLE INPUT (ADD) ----------------
   const handlechange = (e) => {
     const { name, value } = e.target;
+    if (name === "supplier_company_id") {
+      setInput((prev) => applyCompanySelection(prev, value, false));
+      return;
+    }
     setInput((prev) => ({ ...prev, [name]: value }));
   };
 
   // ---------------- ADD SUPPLIER ----------------
   const openAddModal = () => {
+    setPasswordEditable(false);
     setInput({ ...emptySupplierForm });
     setIsModalOpen(true);
   };
 
   const closeAddModal = () => {
     setIsModalOpen(false);
+    setPasswordEditable(false);
     setInput({ ...emptySupplierForm });
   };
   const closeEditModal = () => {
     setIsModalOpen2(false);
+    setPasswordEditable(false);
   };
   const handleAddSupplier = () => {
-    const data = {
+    const payload = {
+      ...(input.supplier_company_id
+        ? { supplier_company_id: Number(input.supplier_company_id) }
+        : {}),
       supplier_email: input.supplier_email,
       supplier_name: input.supplier_name,
       phone_no: input.supplier_phone,
-      country: input.supplier_country,
+      country: input.supplier_country ? Number(input.supplier_country) : input.supplier_country,
       password: input.password,
-      user_type: input.user_type,
+      user_type: input.user_type ? Number(input.user_type) : 1,
       country_code: input.country_code,
       company_name: input.company_name,
       address: input.address,
@@ -195,11 +274,12 @@ export default function ManageSupplier() {
       service_type: input.service_type,
     };
     axios
-      .post(`${process.env.REACT_APP_BASE_URL}add-supplier`, data)
+      .post(`${process.env.REACT_APP_BASE_URL}add-supplier`, payload)
       .then((res) => {
         toast.success(res.data.message || "Supplier added successfully!");
         closeAddModal();
-        getdata();
+        getdata(1, searchQuery, companyFilter);
+        setCurrentPage(1);
       })
       .catch((error) => {
         if (error.response) {
@@ -228,7 +308,7 @@ export default function ManageSupplier() {
           })
           .then((res) => {
             toast.success(res.data.message);
-            getdata();
+            getdata(currentPage, searchQuery, companyFilter);
           })
           .catch((err) => {
             toast.error(err.response?.data?.message || "Delete failed!");
@@ -237,30 +317,100 @@ export default function ManageSupplier() {
     });
   };
 
+  const mapSupplierToEditState = (usr) => ({
+    supplier_id: usr.id,
+    supplier_company_id:
+      usr.supplier_company_id != null ? String(usr.supplier_company_id) : "",
+    supplier_email: usr.email || "",
+    supplier_name: usr.name || "",
+    supplier_phone: usr.phone_no || "",
+    supplier_country:
+      usr.country != null ? String(usr.country) : "",
+    country_code: resolveCountryCode(usr.country_code),
+    password: "",
+    profile: null,
+    user_type: usr.user_type != null ? String(usr.user_type) : "1",
+    company_name: usr.company_name || "",
+    address: usr.address || usr.company_address || "",
+    country_based: resolveCountryBasedValue(usr.country_based || usr.company_country_based),
+    service_type: usr.service_type || usr.company_service_type || "",
+  });
+
   // ---------------- OPEN EDIT MODAL ----------------
-  const openModal2 = (id) => {
+  const openModal2 = async (id) => {
+    setPasswordEditable(false);
     const usr = data.find((p) => p.id === id);
 
     if (usr) {
-      setInputdata({
-        supplier_id: usr.id,
-        supplier_email: usr.email || "",
-        supplier_name: usr.name || "",
-        supplier_phone: usr.phone_no || "",
-        supplier_country:
-          usr.country != null ? String(usr.country) : "",
-        country_code: resolveCountryCode(usr.country_code),
-        password: "",
-        profile: null,
-        user_type: usr.user_type || "",
-        company_name: usr.company_name || "",
-        address: usr.address || "",
-        country_based:
-          usr.country_based != null ? String(usr.country_based) : "",
-        service_type: usr.service_type || "",
-      });
+      setInputdata(mapSupplierToEditState(usr));
     }
     setIsModalOpen2(true);
+
+    try {
+      const response = await axios.post(
+        `${process.env.REACT_APP_BASE_URL}get-supplier`,
+        { supplier_id: id }
+      );
+      if (response.data?.success && response.data?.data) {
+        setInputdata(mapSupplierToEditState(response.data.data));
+      }
+    } catch (error) {
+      console.error("Error fetching supplier by id:", error);
+    }
+  };
+
+  const getProfileUrl = (profile) => {
+    if (!profile) return null;
+    if (/^https?:\/\//i.test(profile)) return profile;
+    const base = process.env.REACT_APP_BASE_URL_image || "";
+    return `${base}${profile}`;
+  };
+
+  const normalizePhoneCode = (code) => {
+    if (code === null || code === undefined || code === "") return "";
+    const str = String(code).trim();
+    return str.startsWith("+") ? str : `+${str}`;
+  };
+
+  const getUserTypeLabel = (type) => (Number(type) === 2 ? "Warehouse" : "Supplier");
+
+  const formatDateTime = (val) => {
+    if (!val) return "-";
+    const d = new Date(val);
+    if (Number.isNaN(d.getTime())) return String(val);
+    return d.toLocaleString("en-GB", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
+
+  const openViewModal = async (item) => {
+    if (!item?.id) return;
+    setViewData(item);
+    setIsViewModalOpen(true);
+    setViewLoading(true);
+    try {
+      const response = await axios.post(
+        `${process.env.REACT_APP_BASE_URL}get-supplier`,
+        { supplier_id: item.id }
+      );
+      if (response.data?.success && response.data?.data) {
+        setViewData({ ...item, ...response.data.data });
+      }
+    } catch (error) {
+      console.error("Error fetching supplier details:", error);
+      toast.error(error.response?.data?.message || "Failed to load supplier details");
+    } finally {
+      setViewLoading(false);
+    }
+  };
+
+  const closeViewModal = () => {
+    setIsViewModalOpen(false);
+    setViewData(null);
   };
 
   // ---------------- HANDLE UPDATE INPUT ----------------
@@ -269,6 +419,8 @@ export default function ManageSupplier() {
 
     if (name === "profile") {
       setInputdata((prev) => ({ ...prev, profile: files[0] }));
+    } else if (name === "supplier_company_id") {
+      setInputdata((prev) => applyCompanySelection(prev, value, true));
     } else {
       setInputdata((prev) => ({ ...prev, [name]: value }));
     }
@@ -278,11 +430,15 @@ export default function ManageSupplier() {
   const postData1234 = () => {
     const formdata = new FormData();
     formdata.append("supplier_id", inputdata.supplier_id);
+    if (inputdata.supplier_company_id) {
+      formdata.append("supplier_company_id", Number(inputdata.supplier_company_id));
+    }
     formdata.append("supplier_email", inputdata.supplier_email);
     formdata.append("supplier_name", inputdata.supplier_name);
     formdata.append("phone_no", inputdata.supplier_phone);
     formdata.append("country", inputdata.supplier_country);
     formdata.append("country_code", inputdata.country_code);
+    formdata.append("user_type", inputdata.user_type ? Number(inputdata.user_type) : 1);
     formdata.append("company_name", inputdata.company_name);
     formdata.append("address", inputdata.address);
     formdata.append("country_based", inputdata.country_based);
@@ -303,7 +459,7 @@ export default function ManageSupplier() {
       .then((res) => {
         toast.success(res.data.message);
         closeEditModal();
-        getdata();
+        getdata(currentPage, searchQuery, companyFilter);
       })
       .catch((err) => {
         toast.error(err.response?.data?.message || "Update failed!");
@@ -339,6 +495,7 @@ export default function ManageSupplier() {
 
   useEffect(() => {
     getcountry();
+    fetchSupplierCompanies();
     fetchAllFacilitiesMaster();
   }, []);
 
@@ -480,17 +637,25 @@ export default function ManageSupplier() {
     setSearchQuery(value);
     setCurrentPage(1);
 
-    getdata(1, value);
+    getdata(1, value, companyFilter);
+  };
+
+  const handleCompanyFilterChange = (e) => {
+    const value = e.target.value;
+    setCompanyFilter(value);
+    setCurrentPage(1);
+    getdata(1, searchQuery, value);
   };
 
   const resolveCountryCode = (code) => {
     if (code === "" || code == null) return "";
+    const stripped = String(code).replace(/^\+/, "").trim();
     const matchByPhone = countruies.find(
-      (c) => String(c.phonecode) === String(code)
+      (c) => String(c.phonecode) === stripped
     );
     if (matchByPhone) return String(matchByPhone.phonecode);
-    const matchById = countruies.find((c) => String(c.id) === String(code));
-    return matchById ? String(matchById.phonecode) : String(code);
+    const matchById = countruies.find((c) => String(c.id) === stripped);
+    return matchById ? String(matchById.phonecode) : stripped;
   };
 
   const getCountryNameById = (id) => {
@@ -514,11 +679,36 @@ export default function ManageSupplier() {
   const getServiceLabel = (value) =>
     SERVICE_TYPES.find((s) => s.value === value)?.label || value || "-";
 
-  const renderSupplierFields = (values, onChange, isEdit = false) => (
+  const renderSupplierFields = (values, onChange, isEdit = false) => {
+    const hasMissingSelectedCompany =
+      values.supplier_company_id &&
+      !supplierCompanies.some((c) => String(c.id) === String(values.supplier_company_id));
+
+    return (
     <div className="supplier-form-fields">
       <div className="supplier-form-section">
         <p className="supplier-form-section-title">Company Details</p>
         <div className="row supplier-form-row">
+          <Field label="Select Company" col="col-12">
+            <select
+              name="supplier_company_id"
+              className="form-control"
+              value={values.supplier_company_id || ""}
+              onChange={onChange}
+            >
+              <option value="">Select company</option>
+              {supplierCompanies.map((comp) => (
+                <option key={comp.id} value={String(comp.id)}>
+                  {comp.company_name}
+                </option>
+              ))}
+              {hasMissingSelectedCompany && (
+                <option value={String(values.supplier_company_id)}>
+                  {values.company_name || `Company #${values.supplier_company_id}`}
+                </option>
+              )}
+            </select>
+          </Field>
           <Field label="Company Name">
             <input
               type="text"
@@ -527,6 +717,8 @@ export default function ManageSupplier() {
               placeholder="Company name"
               value={values.company_name || ""}
               onChange={onChange}
+              disabled
+              style={{ backgroundColor: "#f3f5f9", cursor: "not-allowed" }}
             />
           </Field>
           <Field label="Type of Service">
@@ -535,6 +727,8 @@ export default function ManageSupplier() {
               className="form-control"
               value={values.service_type || ""}
               onChange={onChange}
+              disabled
+              style={{ backgroundColor: "#f3f5f9", cursor: "not-allowed" }}
             >
               <option value="">Select service type</option>
               {SERVICE_TYPES.map((item) => (
@@ -544,22 +738,14 @@ export default function ManageSupplier() {
               ))}
             </select>
           </Field>
-          <Field label="Address" col="col-12">
-            <input
-              type="text"
-              className="form-control"
-              name="address"
-              placeholder="Full address"
-              value={values.address || ""}
-              onChange={onChange}
-            />
-          </Field>
           <Field label="Country Based">
             <select
               name="country_based"
               className="form-control"
               value={values.country_based || ""}
               onChange={onChange}
+              disabled
+              style={{ backgroundColor: "#f3f5f9", cursor: "not-allowed" }}
             >
               <option value="">Select country</option>
               {countruies?.map((item) => (
@@ -575,6 +761,8 @@ export default function ManageSupplier() {
               className="form-control"
               value={values.supplier_country || ""}
               onChange={onChange}
+              disabled
+              style={{ backgroundColor: "#f3f5f9", cursor: "not-allowed" }}
             >
               <option value="">Select</option>
               {countruies?.map((item) => (
@@ -588,7 +776,7 @@ export default function ManageSupplier() {
       </div>
 
       <div className="supplier-form-section">
-        <p className="supplier-form-section-title">Account Details</p>
+        <p className="supplier-form-section-title">Supplier Details</p>
         <div className="row supplier-form-row">
           <Field label="Email">
             <input
@@ -596,6 +784,7 @@ export default function ManageSupplier() {
               className="form-control"
               name="supplier_email"
               placeholder="test@example.com"
+              autoComplete="off"
               value={values.supplier_email || ""}
               onChange={onChange}
             />
@@ -607,6 +796,16 @@ export default function ManageSupplier() {
               name="supplier_name"
               placeholder="Supplier name"
               value={values.supplier_name || ""}
+              onChange={onChange}
+            />
+          </Field>
+          <Field label="Address" col="col-12">
+            <input
+              type="text"
+              className="form-control"
+              name="address"
+              placeholder="Full address"
+              value={values.address || ""}
               onChange={onChange}
             />
           </Field>
@@ -635,30 +834,34 @@ export default function ManageSupplier() {
               onChange={onChange}
             />
           </Field>
+          <Field label="Register as">
+            <select
+              name="user_type"
+              className="form-control"
+              value={values.user_type || ""}
+              onChange={onChange}
+            >
+              <option value="">Select...</option>
+              <option value="1">Supplier</option>
+              <option value="2">Warehouse</option>
+            </select>
+          </Field>
           {!isEdit && (
-            <>
-              <Field label="Register as">
-                <select
-                  name="user_type"
-                  className="form-control"
-                  value={values.user_type || ""}
-                  onChange={onChange}
-                >
-                  <option value="">Select...</option>
-                  <option value="1">Supplier</option>
-                  <option value="2">Warehouse</option>
-                </select>
-              </Field>
-              <Field label="Password">
-                <input
-                  type="password"
-                  className="form-control"
-                  name="password"
-                  value={values.password || ""}
-                  onChange={onChange}
-                />
-              </Field>
-            </>
+            <Field label="Password">
+              <input
+                type="password"
+                className="form-control"
+                name="password"
+                autoComplete="new-password"
+                data-lpignore="true"
+                readOnly={!passwordEditable}
+                onFocus={() => setPasswordEditable(true)}
+                style={{ backgroundColor: "#fff" }}
+                placeholder="Enter password"
+                value={values.password || ""}
+                onChange={onChange}
+              />
+            </Field>
           )}
           {isEdit && (
             <>
@@ -675,6 +878,11 @@ export default function ManageSupplier() {
                   type="password"
                   className="form-control"
                   name="password"
+                  autoComplete="new-password"
+                  data-lpignore="true"
+                  readOnly={!passwordEditable}
+                  onFocus={() => setPasswordEditable(true)}
+                  style={{ backgroundColor: "#fff" }}
                   value={values.password || ""}
                   onChange={onChange}
                   placeholder="Leave blank to keep current"
@@ -685,7 +893,8 @@ export default function ManageSupplier() {
         </div>
       </div>
     </div>
-  );
+    );
+  };
 
   return (
     <>
@@ -712,10 +921,10 @@ export default function ManageSupplier() {
         <>
           <div className="wpWrapper">
             <div className="container-fluid">
-              <div className="d-flex justify-content-between my-3">
+              <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 my-3">
                 <h4>Manage Supplier</h4>
 
-                <div className="d-flex gap-2 searchManageFre">
+                <div className="d-flex align-items-center flex-wrap gap-2 searchManageFre">
                   <input
                     type="text"
                     placeholder="Search"
@@ -723,9 +932,22 @@ export default function ManageSupplier() {
                     value={searchQuery}
                     onChange={handleSearch}
                   />
+                  <select
+                    className="form-select form-select-sm"
+                    value={companyFilter}
+                    onChange={handleCompanyFilterChange}
+                    style={{ width: "200px", height: "38px" }}
+                  >
+                    <option value="">All Companies</option>
+                    {supplierCompanies.map((comp) => (
+                      <option key={comp.id} value={String(comp.id)}>
+                        {comp.company_name}
+                      </option>
+                    ))}
+                  </select>
                   <button
                     className="blueBtn"
-                    onClick={openAddModal}
+                    onClick={() => requirePermission("/add-supplier", openAddModal)}
                   >
                     Add Supplier
                   </button>
@@ -743,7 +965,7 @@ export default function ManageSupplier() {
                     <thead>
                       <tr>
                         <th>Sr.No.</th>
-                        {/* <th>Company</th> */}
+                        <th>Company</th>
                         <th>Full Name</th>
                         <th>Email</th>
                         <th>Phone</th>
@@ -754,9 +976,9 @@ export default function ManageSupplier() {
                     </thead>
                     <tbody>
                       {data.map((item, index) => (
-                        <tr key={index}>
-                          <td>{index + 1}</td>
-                          {/* <td>{item.company_name || "-"}</td> */}
+                        <tr key={item.id || index}>
+                          <td>{(currentPage - 1) * pageSize + index + 1}</td>
+                          <td>{item.company_name || "-"}</td>
                           <td>{item.name}</td>
                           <td>{item.email}</td>
                           <td>{item.phone_no}</td>
@@ -777,15 +999,25 @@ export default function ManageSupplier() {
                                   style={{ color: "#007bff", fontSize: "20px" }}
                                 />
                               </div>
+                              <FiEye
+                                className="action-icon-view"
+                                title="View Supplier Details"
+                                style={{ color: "#1b2245", cursor: "pointer" }}
+                                onClick={() => openViewModal(item)}
+                              />
                               <FiEdit
                                 className="action-icon-edit"
                                 style={{ color: "#1b2245", cursor: "pointer" }}
-                                onClick={() => openModal2(item.id)}
+                                onClick={() =>
+                                  requirePermission("/edit-supplier", () => openModal2(item.id))
+                                }
                               />
                               <FiTrash2
                                 className="action-icon-delete"
                                 style={{ color: "#be191d", cursor: "pointer" }}
-                                onClick={() => handledelete(item.id)}
+                                onClick={() =>
+                                  requirePermission("/delete-supplier", () => handledelete(item.id))
+                                }
                               />
                             </div>
                           </td>
@@ -796,9 +1028,11 @@ export default function ManageSupplier() {
                   <CustomPagination
                     currentPage={currentPage}
                     totalPages={totalPages}
+                    totalItems={pagenationData?.total || 0}
+                    itemsPerPage={pageSize}
                     onPageChange={(page) => {
                       setCurrentPage(page);
-                      getdata(page, searchQuery);
+                      getdata(page, searchQuery, companyFilter);
                     }}
                   />
                 </div>
@@ -863,6 +1097,258 @@ export default function ManageSupplier() {
                     onClick={postData1234}
                   >
                     Update Supplier
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ---------------- VIEW SUPPLIER MODAL ---------------- */}
+          {isViewModalOpen && viewData && (
+            <div className="custom-modal supplier-modal-overlay">
+              <div
+                className="custom-modal-content supplier-modal-content"
+                style={{
+                  maxWidth: "820px",
+                  width: "95%",
+                  display: "flex",
+                  flexDirection: "column",
+                  maxHeight: "90vh",
+                }}
+              >
+                <div className="custom-modal-header">
+                  <h5>Supplier Details</h5>
+                  <button type="button" className="btn-close" onClick={closeViewModal}>
+                    <CloseIcon />
+                  </button>
+                </div>
+                <div
+                  className="custom-modal-body"
+                  style={{ overflowY: "auto", flex: "1 1 auto", padding: "20px 24px" }}
+                >
+                  {viewLoading ? (
+                    <div className="text-center py-2 mb-3 text-muted small">
+                      Loading latest details...
+                    </div>
+                  ) : null}
+
+                  <div
+                    className="d-flex align-items-center gap-3 mb-4 flex-wrap"
+                    style={{
+                      background: "linear-gradient(135deg, #f7f9fc 0%, #edf2fa 100%)",
+                      border: "1px solid #dfe6f2",
+                      borderRadius: "12px",
+                      padding: "16px 20px",
+                    }}
+                  >
+                    {viewData.profile ? (
+                      <a
+                        href={getProfileUrl(viewData.profile)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title="Open full image"
+                      >
+                        <img
+                          src={getProfileUrl(viewData.profile)}
+                          alt={viewData.name || "Profile"}
+                          style={{
+                            width: 64,
+                            height: 64,
+                            borderRadius: "12px",
+                            objectFit: "cover",
+                            border: "2px solid #ffffff",
+                            boxShadow: "0 2px 8px rgba(27, 34, 69, 0.12)",
+                            backgroundColor: "#fff",
+                          }}
+                        />
+                      </a>
+                    ) : (
+                      <div
+                        style={{
+                          width: 64,
+                          height: 64,
+                          borderRadius: "12px",
+                          background: "#1b2245",
+                          color: "#fff",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          fontSize: "24px",
+                          fontWeight: 700,
+                          flexShrink: 0,
+                          boxShadow: "0 4px 10px rgba(27, 34, 69, 0.18)",
+                        }}
+                      >
+                        {(viewData.name || "S").charAt(0).toUpperCase()}
+                      </div>
+                    )}
+                    <div className="flex-grow-1">
+                      <h5 className="mb-1 fw-bold" style={{ color: "#1b2245" }}>
+                        {viewData.name || "-"}
+                      </h5>
+                      <div className="text-muted small mb-2">{viewData.email || "-"}</div>
+                      <div className="d-flex flex-wrap gap-2 align-items-center">
+                        <span
+                          className={`badge ${
+                            Number(viewData.user_type) === 2
+                              ? "bg-info text-dark"
+                              : "bg-primary"
+                          }`}
+                          style={{ fontSize: "12px", padding: "5px 10px" }}
+                        >
+                          {getUserTypeLabel(viewData.user_type)}
+                        </span>
+                        {viewData.company_name && (
+                          <span
+                            className="badge bg-white text-dark border"
+                            style={{ fontSize: "12px", padding: "5px 10px" }}
+                          >
+                            {viewData.company_name}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="row g-3">
+                    <div className="col-12 col-md-6">
+                      <div
+                        style={{
+                          background: "#f9fafd",
+                          border: "1px solid #e5eaf3",
+                          borderRadius: "10px",
+                          padding: "16px",
+                          height: "100%",
+                        }}
+                      >
+                        <div
+                          className="fw-bold mb-3 pb-2"
+                          style={{
+                            color: "#1b2245",
+                            fontSize: "14px",
+                            borderBottom: "1px solid #e5eaf3",
+                          }}
+                        >
+                          Supplier Details
+                        </div>
+                        <div className="d-flex flex-column gap-2">
+                          <div className="d-flex justify-content-between align-items-start gap-3 pb-2 border-bottom" style={{ borderColor: "#eef1f6" }}>
+                            <span className="text-muted small">Full Name</span>
+                            <span className="fw-semibold text-end" style={{ color: "#1b2245" }}>
+                              {viewData.name || "-"}
+                            </span>
+                          </div>
+                          <div className="d-flex justify-content-between align-items-start gap-3 pb-2 border-bottom" style={{ borderColor: "#eef1f6" }}>
+                            <span className="text-muted small">Email</span>
+                            <span className="fw-semibold text-end" style={{ color: "#1b2245", wordBreak: "break-word" }}>
+                              {viewData.email || "-"}
+                            </span>
+                          </div>
+                          <div className="d-flex justify-content-between align-items-start gap-3 pb-2 border-bottom" style={{ borderColor: "#eef1f6" }}>
+                            <span className="text-muted small">Phone</span>
+                            <span className="fw-semibold text-end" style={{ color: "#1b2245" }}>
+                              {[normalizePhoneCode(viewData.country_code), viewData.phone_no]
+                                .filter(Boolean)
+                                .join(" ") || "-"}
+                            </span>
+                          </div>
+                          <div className="d-flex justify-content-between align-items-start gap-3 pb-2 border-bottom" style={{ borderColor: "#eef1f6" }}>
+                            <span className="text-muted small">Country</span>
+                            <span className="fw-semibold text-end" style={{ color: "#1b2245" }}>
+                              {viewData.country_name || getCountryNameById(viewData.country)}
+                            </span>
+                          </div>
+                          <div className="d-flex justify-content-between align-items-start gap-3">
+                            <span className="text-muted small">Address</span>
+                            <span className="fw-semibold text-end" style={{ color: "#1b2245", wordBreak: "break-word" }}>
+                              {viewData.address || "-"}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="col-12 col-md-6">
+                      <div
+                        style={{
+                          background: "#f9fafd",
+                          border: "1px solid #e5eaf3",
+                          borderRadius: "10px",
+                          padding: "16px",
+                          height: "100%",
+                        }}
+                      >
+                        <div
+                          className="fw-bold mb-3 pb-2"
+                          style={{
+                            color: "#1b2245",
+                            fontSize: "14px",
+                            borderBottom: "1px solid #e5eaf3",
+                          }}
+                        >
+                          Company Details
+                        </div>
+                        <div className="d-flex flex-column gap-2">
+                          <div className="d-flex justify-content-between align-items-start gap-3 pb-2 border-bottom" style={{ borderColor: "#eef1f6" }}>
+                            <span className="text-muted small">Company Name</span>
+                            <span className="fw-semibold text-end" style={{ color: "#1b2245" }}>
+                              {viewData.company_name || "-"}
+                            </span>
+                          </div>
+                          <div className="d-flex justify-content-between align-items-start gap-3 pb-2 border-bottom" style={{ borderColor: "#eef1f6" }}>
+                            <span className="text-muted small">Company Email</span>
+                            <span className="fw-semibold text-end" style={{ color: "#1b2245", wordBreak: "break-word" }}>
+                              {viewData.company_email || "-"}
+                            </span>
+                          </div>
+                          <div className="d-flex justify-content-between align-items-start gap-3 pb-2 border-bottom" style={{ borderColor: "#eef1f6" }}>
+                            <span className="text-muted small">Service Type</span>
+                            <span className="fw-semibold text-end" style={{ color: "#1b2245" }}>
+                              {getServiceLabel(
+                                viewData.company_service_type || viewData.service_type
+                              )}
+                            </span>
+                          </div>
+                          <div className="d-flex justify-content-between align-items-start gap-3 pb-2 border-bottom" style={{ borderColor: "#eef1f6" }}>
+                            <span className="text-muted small">Country Based</span>
+                            <span className="fw-semibold text-end" style={{ color: "#1b2245" }}>
+                              {viewData.country_based_name ||
+                                getCountryNameById(
+                                  viewData.company_country_based || viewData.country_based
+                                )}
+                            </span>
+                          </div>
+                          <div className="d-flex justify-content-between align-items-start gap-3">
+                            <span className="text-muted small">Address</span>
+                            <span className="fw-semibold text-end" style={{ color: "#1b2245", wordBreak: "break-word" }}>
+                              {viewData.company_address || "-"}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div className="custom-modal-footer supplier-modal-footer pt-3 d-flex justify-content-end gap-2">
+                  <button
+                    type="button"
+                    className="btn btn-outline-secondary"
+                    onClick={closeViewModal}
+                  >
+                    Close
+                  </button>
+                  <button
+                    type="button"
+                    className="blueBtn"
+                    onClick={() =>
+                      requirePermission("/edit-supplier", () => {
+                        const id = viewData.id;
+                        closeViewModal();
+                        openModal2(id);
+                      })
+                    }
+                  >
+                    Edit Supplier
                   </button>
                 </div>
               </div>

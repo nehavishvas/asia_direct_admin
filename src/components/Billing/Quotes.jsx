@@ -9,11 +9,13 @@ import { useNavigate, useLocation } from "react-router-dom";
 import Swal from "sweetalert2";
 import ViewQuotesInvoice from "./ViewQuotesInvoice";
 import CustomPagination from "../common/CustomPagination";
+import { useStaffPermissions } from "../../utils/permissions";
 
 const Quotes = () => {
     const userdata = JSON.parse(localStorage.getItem("data123") || "{}");
     const userid = userdata?.id;
     const usertype = userdata?.user_type;
+    const { requirePermission } = useStaffPermissions();
     const [data, setData] = useState([]);
     const [loader, setLoader] = useState(false);
     const [currentPage, setCurrentPage] = useState(1);
@@ -177,7 +179,15 @@ const Quotes = () => {
         setLoader(true);
         try {
             const response = await axios.get(
-                `${process.env.REACT_APP_BASE_URL}GetFreightQuoteEstimateList?page=${pageNo}&limit=${limit}&search=${search}`
+                `${process.env.REACT_APP_BASE_URL}GetFreightQuoteEstimateList`,
+                {
+                    params: {
+                        page: pageNo,
+                        limit,
+                        search,
+                        is_approved: 1,
+                    },
+                }
             );
             console.log(response.data);
             setData(response.data.data || []);
@@ -308,13 +318,13 @@ const Quotes = () => {
                             <div className="d-flex gap-2">
                                 <button
                                     className="btn btn-secondary"
-                                    onClick={naviagetpage}
+                                    onClick={() => requirePermission("/Admin/add-quote", naviagetpage)}
                                 >
                                     Add Quote Estimation
                                 </button>
                                 <button
                                     className="btn btn-secondary"
-                                    onClick={() => navigate("/Admin/customer-quotes-report")}
+                                    onClick={() => requirePermission("/Admin/customer-quotes-report", () => navigate("/Admin/customer-quotes-report"))}
                                 >
                                     Customer Quotes Report
                                 </button>
@@ -447,7 +457,9 @@ const Quotes = () => {
                                         onClick={() => {
                                             const target = openMenu.item;
                                             setOpenMenu(null);
-                                            navigate("/Admin/viewquotesinvoice", { state: { item: target } });
+                                            requirePermission("/Admin/view-quote", () => {
+                                                navigate("/Admin/viewquotesinvoice", { state: { item: target } });
+                                            });
                                         }}
                                     >
                                         View
@@ -461,7 +473,9 @@ const Quotes = () => {
                                         onClick={() => {
                                             const target = openMenu.item;
                                             setOpenMenu(null);
-                                            setPrintItem(target);
+                                            requirePermission("/Admin/print-quote", () => {
+                                                setPrintItem(target);
+                                            });
                                         }}
                                     >
                                         Print
@@ -475,7 +489,9 @@ const Quotes = () => {
                                         onClick={() => {
                                             const target = openMenu.item;
                                             setOpenMenu(null);
-                                            handleViewTrackStatusHistory(target);
+                                            requirePermission("/Admin/quote-track-status", () => {
+                                                handleViewTrackStatusHistory(target);
+                                            });
                                         }}
                                     >
                                         View Track Status
@@ -489,7 +505,9 @@ const Quotes = () => {
                                         onClick={() => {
                                             const target = openMenu.item;
                                             setOpenMenu(null);
-                                            navigate("/Admin/editquotesinvoice", { state: { item: target } });
+                                            requirePermission("/Admin/edit-quote", () => {
+                                                navigate("/Admin/editquotesinvoice", { state: { item: target } });
+                                            });
                                         }}
                                     >
                                         Edit
@@ -503,7 +521,9 @@ const Quotes = () => {
                                         onClick={() => {
                                             const target = openMenu.item;
                                             setOpenMenu(null);
-                                            handleCopyInvoice(target);
+                                            requirePermission("/Admin/copy-quote", () => {
+                                                handleCopyInvoice(target);
+                                            });
                                         }}
                                     >
                                         Copy
@@ -517,7 +537,9 @@ const Quotes = () => {
                                         onClick={() => {
                                             const targetId = openMenu.item.freight_quote_estimate_id;
                                             setOpenMenu(null);
-                                            deletewarehouse(targetId);
+                                            requirePermission("/Admin/delete-quote", () => {
+                                                deletewarehouse(targetId);
+                                            });
                                         }}
                                     >
                                         Delete
@@ -531,7 +553,9 @@ const Quotes = () => {
                                         onClick={() => {
                                             const targetId = openMenu.item.freight_quote_estimate_id;
                                             setOpenMenu(null);
-                                            handleCreateInvoice(targetId);
+                                            requirePermission("/Admin/quote-create-invoice", () => {
+                                                handleCreateInvoice(targetId);
+                                            });
                                         }}
                                     >
                                         Create Invoice
@@ -545,7 +569,9 @@ const Quotes = () => {
                                         onClick={() => {
                                             const targetId = openMenu.item.freight_quote_estimate_id;
                                             setOpenMenu(null);
-                                            navigate("/Admin/quote-item-report", { state: { id: targetId } });
+                                            requirePermission("/Admin/quote-item", () => {
+                                                navigate("/Admin/quote-item-report", { state: { id: targetId } });
+                                            });
                                         }}
                                     >
                                         Quote Item

@@ -5,10 +5,26 @@ import { toast } from "react-toastify";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import CountUp from "react-countup";
+import { useStaffPermissions, PERMISSION_DENIED_MESSAGE } from "../utils/permissions";
 export default function Dashboard() {
   ////////////////////////////All state /////////////////////////////////////////////////////
   const [countdata, setCountdata] = useState();
+  const [loader, setLoader] = useState(false);
+  const [hasPermission, setHasPermission] = useState(null);
   const navigaet = useNavigate();
+  const { canAccess } = useStaffPermissions();
+  const userdata = JSON.parse(localStorage.getItem("data123") || "{}");
+  const userid = userdata?.id;
+  const usertype = userdata?.user_type;
+
+  const navigateWithPermission = (targetRoute, permissionRoute = targetRoute) => {
+    if (!canAccess(permissionRoute)) {
+      toast.error(PERMISSION_DENIED_MESSAGE);
+      return;
+    }
+    navigaet(targetRoute);
+  };
+
   /////////////////////////////get all count in box/////////////////////////////////////////
   const getcountall = async () => {
     try {
@@ -20,12 +36,68 @@ export default function Dashboard() {
         setCountdata(response.data.details);
       }
     } catch (error) {
-      toast.error(error.response.data);
+      toast.error(error.response?.data || "Failed to load dashboard counts");
     }
   };
+
+  const checkPermission = async () => {
+    try {
+      setLoader(true);
+      if (!userid || !usertype) {
+        setHasPermission(false);
+        return;
+      }
+      const postdata = {
+        staff_id: userid,
+        route_url: "/Admin/dashboard",
+        user_type: usertype,
+      };
+      const response = await axios.post(
+        `${process.env.REACT_APP_BASE_URL}CheckPermission`,
+        postdata
+      );
+      if (response.data && response.data.success === true) {
+        setHasPermission(true);
+        await getcountall();
+      } else {
+        setHasPermission(false);
+        toast.error(response.data?.message || "You don't have permission to access this page");
+      }
+    } catch (error) {
+      setHasPermission(false);
+      toast.error(error.response?.data?.message || "You don't have permission to access this page");
+    } finally {
+      setLoader(false);
+    }
+  };
+
   useEffect(() => {
-    getcountall();
+    checkPermission();
   }, []);
+
+  if (loader || hasPermission === null) {
+    return (
+      <div className="loader-container">
+        <div className="loader"></div>
+        <p className="loader-text">Loading... Please wait</p>
+      </div>
+    );
+  }
+
+  if (hasPermission === false) {
+    return (
+      <div className="wpWrapper">
+        <div className="container-fluid">
+          <div className="text-center mt-5">
+            <h3 className="text-danger">
+              You don't have permission to access this page
+            </h3>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <>
       <div className="wpWrapper dash_wrap">
@@ -34,7 +106,7 @@ export default function Dashboard() {
             <div
               className="col-xl-3 col-lg-4 col-md-6 col-sm-6"
               onClick={() => {
-                navigaet("/Admin/manage-customer");
+                navigateWithPermission("/Admin/manage-customer");
               }}
             >
               <div className="cardDash shadow-md">
@@ -59,7 +131,7 @@ export default function Dashboard() {
             <div
               className="col-xl-3 col-lg-4 col-md-6 col-sm-6"
               onClick={() => {
-                navigaet("/Admin/managefreight");
+                navigateWithPermission("/Admin/managefreight", "/freight-list");
               }}
             >
               <div className="cardDash">
@@ -83,7 +155,7 @@ export default function Dashboard() {
             <div
               className="col-xl-3 col-lg-4 col-md-6 col-sm-6"
               onClick={() => {
-                navigaet("/Admin/order");
+                navigateWithPermission("/Admin/order", "/order/details");
               }}
             >
               <div className="cardDash">
@@ -107,7 +179,7 @@ export default function Dashboard() {
             <div
               className="col-xl-3 col-lg-4 col-md-6 col-sm-6"
               onClick={() => {
-                navigaet("/Admin/custom-clearance-order");
+                navigateWithPermission("/Admin/custom-clearance-order", "/clearing-list");
               }}
             >
               <div className="cardDash">
@@ -131,7 +203,7 @@ export default function Dashboard() {
             <div
               className="col-xl-3 col-lg-4 col-md-6 col-sm-6"
               onClick={() => {
-                navigaet("/Admin/calculation-order");
+                navigateWithPermission("/Admin/calculation-order");
               }}
             >
               <div className="cardDash">
@@ -152,7 +224,7 @@ export default function Dashboard() {
                 </div>
               </div>
             </div>
-            <div className="col-xl-3 col-lg-4 col-md-6 col-sm-6" onClick={() => { navigaet('/Admin/KPIDashboard') }}>
+            <div className="col-xl-3 col-lg-4 col-md-6 col-sm-6" onClick={() => { navigateWithPermission('/Admin/KPIDashboard', '/Admin/ClientKPIModule') }}>
               <div className="cardDash">
                 <div className="iconParent">
                   <div className="cardContent">

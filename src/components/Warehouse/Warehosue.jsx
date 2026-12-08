@@ -7,9 +7,11 @@ import { FiEdit, FiTrash2 } from "react-icons/fi";
 import CloseIcon from "@mui/icons-material/Close";
 import Swal from "sweetalert2";
 import CustomPagination from "../common/CustomPagination";
+import { useStaffPermissions } from "../../utils/permissions";
 const pageSize = 10;
 
 export default function Warehouse() {
+  const { requirePermission } = useStaffPermissions();
   const [hasPermission, setHasPermission] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [data, setData] = useState([]);
@@ -58,7 +60,7 @@ export default function Warehouse() {
       const checkPost = {
         staff_id: uId,
         user_type: uType,
-        route_url: "/Admin/Warehouse",
+        route_url: "/Admin/facilities-warehouse",
       };
       const response = await axios.post(
         `${process.env.REACT_APP_BASE_URL}CheckPermission`,
@@ -362,7 +364,16 @@ export default function Warehouse() {
                           </div>
                           <div className="d-flex justify-content-end align-items-center">
                             <div className="mx-2">
-                              <button onClick={openModal1}>Add Warehouse</button>
+                              <button
+                                onClick={() =>
+                                  requirePermission(
+                                    "/Admin/add-facilities-warehouse",
+                                    openModal1
+                                  )
+                                }
+                              >
+                                Add Warehouse
+                              </button>
                             </div>
                           </div>
                         </div>
@@ -401,16 +412,26 @@ export default function Warehouse() {
                                     <FiEdit
                                       className="action-icon-edit"
                                       style={{ color: "#1b2245", cursor: "pointer" }}
-                                      onClick={() => {
-                                        openModal2(item.warehouse_id);
-                                      }}
+                                      onClick={() =>
+                                        requirePermission(
+                                          "/Admin/edit-facilities-warehouse",
+                                          () => {
+                                            openModal2(item.warehouse_id);
+                                          }
+                                        )
+                                      }
                                     />
                                     <FiTrash2
                                       className="action-icon-delete"
                                       style={{ color: "#be191d", cursor: "pointer" }}
-                                      onClick={() => {
-                                        deletewarehouse(item.warehouse_id);
-                                      }}
+                                      onClick={() =>
+                                        requirePermission(
+                                          "/Admin/delete-facilities-warehouse",
+                                          () => {
+                                            deletewarehouse(item.warehouse_id);
+                                          }
+                                        )
+                                      }
                                     />
                                   </div>
                                 </td>

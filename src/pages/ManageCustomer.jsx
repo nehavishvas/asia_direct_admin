@@ -9,8 +9,10 @@ import WhatsAppIcon from "@mui/icons-material/WhatsApp";
 import { Box, Button, Modal, TextField } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
 import CustomPagination from "../components/common/CustomPagination";
+import { useStaffPermissions } from "../utils/permissions";
 const pageSize = 10;
 const ManageCustomer = () => {
+  const { canAccess, requirePermission } = useStaffPermissions();
   const navigate = useNavigate();
   const [inputData, setInputData] = useState([]);
   const [updatedata, setUpdatedata] = useState([]);
@@ -399,7 +401,10 @@ const ManageCustomer = () => {
                     </div>
                     <div className="d-flex justify-content-end align-items-center">
                       <div className="ms-2">
-                        <button type="button" onClick={handleclickmodal}>
+                        <button
+                          type="button"
+                          onClick={() => requirePermission("/add-customer", handleclickmodal)}
+                        >
                           Add Customer
                         </button>
                       </div>
@@ -762,9 +767,11 @@ const ManageCustomer = () => {
                                   <FiTrash2
                                     className="action-icon-delete"
                                     style={{ color: "#be191d", cursor: "pointer" }}
-                                    onClick={() => {
-                                      handledelete(item.id);
-                                    }}
+                                    onClick={() =>
+                                      requirePermission("/delete-customer", () => {
+                                        handledelete(item.id);
+                                      })
+                                    }
                                   />
                                   <FiMessageSquare
                                     style={{ cursor: "pointer", color: "#28a745" }}
@@ -777,11 +784,13 @@ const ManageCustomer = () => {
                                   <button
                                     type="button"
                                     className="border-0 bg-transparent p-0 d-inline-flex align-items-center"
-                                    data-bs-toggle="modal"
-                                    data-bs-target="#staticBackdrop"
-                                    onClick={() => {
-                                      editDataAll(item.id);
-                                    }}
+                                    data-bs-toggle={canAccess("/edit-customer") ? "modal" : undefined}
+                                    data-bs-target={canAccess("/edit-customer") ? "#staticBackdrop" : undefined}
+                                    onClick={() =>
+                                      requirePermission("/edit-customer", () => {
+                                        editDataAll(item.id);
+                                      })
+                                    }
                                   >
                                     <FiEdit className="action-icon-edit" />
                                   </button>

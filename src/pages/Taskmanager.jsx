@@ -505,10 +505,12 @@ import CloseIcon from "@mui/icons-material/Close";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
 import CustomPagination from "../components/common/CustomPagination";
+import { useStaffPermissions } from "../utils/permissions";
 
 const pageSize = 10;
 
 export default function Taskmanager() {
+  const { requirePermission } = useStaffPermissions();
   const [activeTab, setActiveTab] = useState("assigned");
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
@@ -767,9 +769,11 @@ export default function Taskmanager() {
                 <div>
                   <button
                     className="blueBtn"
-                    onClick={() => {
-                      handleclickassigntask();
-                    }}
+                    onClick={() =>
+                      requirePermission("/createCustomTask", () => {
+                        handleclickassigntask();
+                      })
+                    }
                   >
                     Add Task
                   </button>
@@ -854,8 +858,10 @@ export default function Taskmanager() {
                     <td>
                       <div style={{ display: "flex", gap: "10px" }}>
                         <AddCommentIcon
-                          style={{ cursor: "pointer", }}
-                          onClick={() => handleAddComment(item)}
+                          style={{ cursor: "pointer" }}
+                          onClick={() =>
+                            requirePermission("/updateTaskStatus", () => handleAddComment(item))
+                          }
                           titleAccess="Add Comment"
                         />
                         <FiEye

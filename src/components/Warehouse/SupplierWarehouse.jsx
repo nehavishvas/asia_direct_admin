@@ -26,6 +26,7 @@ import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf";
 import CloseIcon from "@mui/icons-material/Close";
 import Swal from "sweetalert2";
 import CustomPagination from "../common/CustomPagination";
+import { useStaffPermissions } from "../../utils/permissions";
 
 const pageSize = 10;
 const style1 = {
@@ -46,6 +47,7 @@ const style1 = {
 };
 
 export default function SupplierWarehouse() {
+  const { requirePermission } = useStaffPermissions();
   const [hasPermission, setHasPermission] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [tab, setTab] = useState("all");
@@ -1256,17 +1258,19 @@ export default function SupplierWarehouse() {
                                             ) : (
                                               ""
                                             )}
-                                            {item.move_to_adminWarhouse ===
-                                                0 ? (
-                                                <FiEdit
-                                                  className="action-icon-edit"
-                                                  onClick={() =>
-                                                    handleEditClick(item.id)
-                                                  }
-                                                />
-                                              ) : (
-                                                ""
-                                              )}
+                                            {item.move_to_adminWarhouse === 0 ? (
+                                              <FiEdit
+                                                className="action-icon-edit"
+                                                onClick={() =>
+                                                  requirePermission(
+                                                    "/edit-supplier-warehouse",
+                                                    () => handleEditClick(item.id)
+                                                  )
+                                                }
+                                              />
+                                            ) : (
+                                              ""
+                                            )}
                                             {/* <FiTrash2
                                               onClick={() =>
                                                 handleEditClick12(
@@ -2610,7 +2614,12 @@ export default function SupplierWarehouse() {
                           <Box mt={3} display="flex" justifyContent="flex-end">
                             <Button
                               variant="contained"
-                              onClick={handpechangepro}
+                              onClick={() =>
+                                requirePermission(
+                                  "/add-supplier-warehouse",
+                                  handpechangepro
+                                )
+                              }
                             >
                               Add Product
                             </Button>

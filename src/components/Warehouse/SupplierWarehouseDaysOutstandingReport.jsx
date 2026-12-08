@@ -55,7 +55,7 @@ const SupplierWarehouseDaysOutstandingReport = () => {
             }
             const postdata = {
                 staff_id: userid,
-                route_url: "/GetSupplierCreatedWarehouseOrders",
+                route_url: "/Admin/supplier-warehouse-days-outstanding-report",
                 user_type: usertype,
             };
             const response = await axios.post(

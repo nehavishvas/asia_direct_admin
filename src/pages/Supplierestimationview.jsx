@@ -317,26 +317,7 @@ export default function Supplierestimationview() {
           if (transit.length > 0) setTransitRows(transit);
           if (dest.length > 0) setDestinationRows(dest);
           if (admin.length > 0) setAdminRows(admin);
-          if (vesselHandling.length > 0) {
-            setVesselHandlingRows(vesselHandling);
-          } else {
-            setVesselHandlingRows([
-              {
-                id: 7,
-                description: "",
-                qty: "",
-                currency: "Select",
-                cost: "",
-                unitType: "Select",
-                gp_percent: "",
-                sales_price: "",
-                roe: "",
-                vatTyp: "",
-                discPercent: "",
-                comment: "",
-              }
-            ]);
-          }
+          setVesselHandlingRows(vesselHandling);
           if (customs.length > 0) setCustomsRows(customs);
         }
       }

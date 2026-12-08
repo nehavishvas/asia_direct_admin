@@ -9,9 +9,11 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import logo from './Assests/logo.png';
 import CustomPagination from './components/common/CustomPagination';
+import { useStaffPermissions } from './utils/permissions';
 
 const ManageCollectionDelivery = () => {
     const navigate = useNavigate();
+    const { requirePermission } = useStaffPermissions();
     const [hasPermission, setHasPermission] = useState(null);
     const [collection, setCollection] = useState([]);
     const [delivery, setDelivery] = useState([]);
@@ -1197,7 +1199,9 @@ const ManageCollectionDelivery = () => {
                                                                                     />
                                                                                     <FiEdit
                                                                                         onClick={() => {
-                                                                                            handleEditClick(item);
+                                                                                            requirePermission("/edit-collection-delivery", () => {
+                                                                                                handleEditClick(item);
+                                                                                            });
                                                                                         }}
                                                                                         className="action-icon-edit"
                                                                                     />
@@ -1240,7 +1244,9 @@ const ManageCollectionDelivery = () => {
                                                                                     />
                                                                                     <FiEdit
                                                                                         onClick={() => {
-                                                                                            handleEditClick(item);
+                                                                                            requirePermission("/edit-collection-delivery", () => {
+                                                                                                handleEditClick(item);
+                                                                                            });
                                                                                         }}
                                                                                         className="action-icon-edit"
                                                                                     />

@@ -149,21 +149,12 @@ const QuotesBySalesRepReport = () => {
                 setHasPermission(true);
                 await fetchReportData();
             } else {
-                const fallbackCheck = await axios.post(
-                    `${process.env.REACT_APP_BASE_URL}CheckPermission`,
-                    { ...postdata, route_url: "/Admin/quotes-by-sales-rep-report" }
-                );
-                if (fallbackCheck.data && fallbackCheck.data.success === true) {
-                    setHasPermission(true);
-                    await fetchReportData();
-                } else {
-                    setHasPermission(true);
-                    await fetchReportData();
-                }
+                setHasPermission(false);
+                toast.error("You don't have permission to access this page");
             }
         } catch (error) {
-            setHasPermission(true);
-            await fetchReportData();
+            setHasPermission(false);
+            toast.error(error.response?.data?.message || "You don't have permission to access this page");
         }
     };
 

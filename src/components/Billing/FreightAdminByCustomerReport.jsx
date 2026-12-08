@@ -166,7 +166,7 @@ const FreightAdminByCustomerReport = () => {
             }
             const postdata = {
                 staff_id: userid,
-                route_url: location.pathname || (isFreightOrders ? "/Admin/freight-orders-by-customer-report" : "/Admin/freight-admin-by-customer-report"),
+                route_url: isFreightOrders ? "/Admin/freight-orders-customer-report" : "/Admin/freight-by-admin-customer-report",
                 user_type: usertype,
             };
             const response = await axios.post(
@@ -177,12 +177,12 @@ const FreightAdminByCustomerReport = () => {
                 setHasPermission(true);
                 await fetchReportData();
             } else {
-                setHasPermission(true);
-                await fetchReportData();
+                setHasPermission(false);
+                toast.error("You don't have permission to access this page");
             }
         } catch (error) {
-            setHasPermission(true);
-            await fetchReportData();
+            setHasPermission(false);
+            toast.error(error.response?.data?.message || "You don't have permission to access this page");
         }
     };
 

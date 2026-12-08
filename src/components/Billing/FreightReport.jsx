@@ -236,7 +236,7 @@ const FreightReport = () => {
             }
             const postdata = {
                 staff_id: userid,
-                route_url: "/freight-list",
+                route_url: "/Admin/freight-report",
                 user_type: usertype,
             };
             const response = await axios.post(

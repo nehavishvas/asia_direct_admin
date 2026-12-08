@@ -106,7 +106,7 @@ export default function SupplierUsers() {
         {
           staff_id: userid,
           user_type: usertype,
-          route_url: "/Admin/supplier-users",
+          route_url: "/Admin/manage-supplier",
         }
       );
       if (response.data && response.data.success === true) {

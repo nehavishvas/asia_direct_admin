@@ -18,6 +18,7 @@ import {
 import { AssignmentTurnedIn, Calculate, CopyAll, Download } from "@mui/icons-material";
 import Swal from "sweetalert2";
 import CustomPagination from "../components/common/CustomPagination";
+import { useStaffPermissions } from "../utils/permissions";
 
 const pageSize = 10;
 const CustomClearaceOrder = () => {
@@ -109,6 +110,7 @@ const CustomClearaceOrder = () => {
   };
 
   const navigate = useNavigate();
+  const { requirePermission } = useStaffPermissions();
   const handlechange = (e) => {
     const { name, value } = e.target;
     setData({ ...data, [name]: value });
@@ -788,10 +790,12 @@ const CustomClearaceOrder = () => {
                   <div className="mx-2">
                     <button
                       type="button"
-                      onClick={() => {
-                        setIsUpdating(false);
-                        setShowModal(true);
-                      }}
+                      onClick={() =>
+                        requirePermission("/Admin/add-custom", () => {
+                          setIsUpdating(false);
+                          setShowModal(true);
+                        })
+                      }
                     >
                       Add
                     </button>
@@ -902,7 +906,9 @@ const CustomClearaceOrder = () => {
                                             <a
                                               className="dropdown-item li_icon"
                                               onClick={() =>
-                                                handlelcickdelete(item.id)
+                                                requirePermission("/delete-clearing", () =>
+                                                  handlelcickdelete(item.id)
+                                                )
                                               }
                                             >
                                               <FiTrash2
@@ -935,7 +941,9 @@ const CustomClearaceOrder = () => {
                                             <a
                                               className="dropdown-item li_icon"
                                               onClick={() =>
-                                                handleGetDataForUpdate(item.id)
+                                                requirePermission("/update-clearing", () =>
+                                                  handleGetDataForUpdate(item.id)
+                                                )
                                               }
                                             >
                                               <div className="action_btn">
@@ -948,7 +956,9 @@ const CustomClearaceOrder = () => {
                                             <a
                                               className="dropdown-item li_icon NewDropdown"
                                               onClick={() =>
-                                                handlelcickdeletesdsd1234(item)
+                                                requirePermission("/MoveToClearaneOrder", () =>
+                                                  handlelcickdeletesdsd1234(item)
+                                                )
                                               }
                                             >
                                               <div className="action_btn">
@@ -984,7 +994,9 @@ const CustomClearaceOrder = () => {
                                             <a
                                               className="dropdown-item li_icon NewDropdown"
                                               onClick={() =>
-                                                handlelcickdelete1234(item)
+                                                requirePermission("/Admin/custom-calcualate", () =>
+                                                  handlelcickdelete1234(item)
+                                                )
                                               }
                                             >
                                               <div className="action_btn">

@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import { toast } from "react-toastify";
 import Swal from "sweetalert2";
-import { FiEdit, FiTrash2, FiEye } from "react-icons/fi";
+import { FiEdit, FiTrash2, FiEye, FiFileText } from "react-icons/fi";
 import CloseIcon from "@mui/icons-material/Close";
 import { Box, Modal, Button, Typography, IconButton } from "@mui/material";
 export default function WarehouseDetails() {
@@ -18,6 +18,105 @@ export default function WarehouseDetails() {
   const [isModalOpen3, setIsModalOpen3] = useState(false);
   const [isModalviewsection3, setIsModalviewsection3] = useState(false);
   const [show1, setShow1] = useState(false);
+  const [failedDocImages, setFailedDocImages] = useState({});
+
+  const isImageFile = (fileName = "") => {
+    const clean = String(fileName).split("?")[0].split("#")[0].toLowerCase();
+    return /\.(png|jpe?g|gif|webp|bmp|svg)$/.test(clean);
+  };
+
+  const getFileExtension = (fileName = "") => {
+    const clean = String(fileName).split("?")[0].split("#")[0];
+    const parts = clean.split(".");
+    if (parts.length < 2) return "DOC";
+    return parts.pop().toUpperCase().slice(0, 5);
+  };
+
+  const getBadgeColor = (ext) => {
+    if (ext === "PDF") return "#dc3545";
+    if (ext === "DOC" || ext === "DOCX") return "#0d6efd";
+    if (ext === "XLS" || ext === "XLSX" || ext === "CSV") return "#198754";
+    return "#1b2245";
+  };
+
+  const renderAttachmentBox = (filePath, altText, onDelete, extraClass = "") => {
+    const fileUrl = `${process.env.REACT_APP_BASE_URLdocument}${filePath}`;
+    const showAsImage = isImageFile(filePath) && !failedDocImages[filePath];
+    const ext = getFileExtension(filePath);
+    const displayName = String(filePath || "").split("/").pop() || "Document";
+
+    return (
+      <div className={`image-box ${extraClass}`.trim()}>
+        {showAsImage ? (
+          <img
+            src={fileUrl}
+            alt={altText}
+            className="preview-img"
+            onClick={() => window.open(fileUrl, "_blank")}
+            onError={() =>
+              setFailedDocImages((prev) => ({ ...prev, [filePath]: true }))
+            }
+          />
+        ) : (
+          <div
+            onClick={() => window.open(fileUrl, "_blank")}
+            title={`Open ${displayName}`}
+            style={{
+              width: "100%",
+              height: "100%",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: "6px",
+              padding: "10px 8px 24px",
+              cursor: "pointer",
+              background: "#f7f9fc",
+              borderRadius: "6px",
+              textAlign: "center",
+            }}
+          >
+            <FiFileText size={28} style={{ color: getBadgeColor(ext) }} />
+            <span
+              style={{
+                fontSize: "10px",
+                fontWeight: 700,
+                padding: "2px 7px",
+                borderRadius: "4px",
+                backgroundColor: getBadgeColor(ext),
+                color: "#fff",
+                letterSpacing: "0.4px",
+              }}
+            >
+              {ext}
+            </span>
+            <span
+              style={{
+                fontSize: "11px",
+                color: "#334155",
+                maxWidth: "100%",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+                padding: "0 4px",
+              }}
+            >
+              {displayName}
+            </span>
+          </div>
+        )}
+        {onDelete && (
+          <FiTrash2
+            onClick={(e) => {
+              e.stopPropagation();
+              onDelete();
+            }}
+            className="delete-icon action-icon-delete"
+          />
+        )}
+      </div>
+    );
+  };
   const postassiandata = async () => {
     const payloca = {
       warehouse_assign_order_id: info.warehouse_assign_order_id || info.id,
@@ -381,25 +480,8 @@ export default function WarehouseDetails() {
                     <label>{groupName} :</label>
                     <div className="wayWillView">
                       {documents[groupName]?.map((item, index) => (
-                        <div>
-                          <div className="image-box">
-                            <img
-                              src={`${process.env.REACT_APP_BASE_URLdocument}${item?.document}`}
-                              alt="doc"
-                              className="preview-img"
-                              onClick={() =>
-                                window.open(
-                                  `${process.env.REACT_APP_BASE_URLdocument}${item?.document}`,
-                                  "_blank"
-                                )
-                              }
-                            />
-
-                            <FiTrash2
-                              onClick={() => deleteapi(item.id)}
-                              className="delete-icon action-icon-delete"
-                            />
-                          </div>
+                        <div key={item.id || index}>
+                          {renderAttachmentBox(item?.document, "doc", () => deleteapi(item.id))}
                         </div>
                       ))}
 
@@ -412,19 +494,7 @@ export default function WarehouseDetails() {
 
                   {info.attachment_Estimate && (
                     <div>
-                      <div className="image-box ms-2">
-                        <img
-                          src={`${process.env.REACT_APP_BASE_URLdocument}${info?.attachment_Estimate}`}
-                          alt="quotation"
-                          className="preview-img"
-                          onClick={() =>
-                            window.open(
-                              `${process.env.REACT_APP_BASE_URLdocument}${info?.attachment_Estimate}`,
-                              "_blank"
-                            )
-                          }
-                        />
-                      </div>
+                      {renderAttachmentBox(info?.attachment_Estimate, "quotation", null, "ms-2")}
                     </div>
                   )}
                 </div>

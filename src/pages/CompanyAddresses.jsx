@@ -4,6 +4,7 @@ import { toast } from "react-toastify";
 import { FiEdit, FiEye } from "react-icons/fi";
 import CloseIcon from "@mui/icons-material/Close";
 import CustomPagination from "../components/common/CustomPagination";
+import { useStaffPermissions } from "../utils/permissions";
 
 const pageSize = 10;
 
@@ -29,6 +30,7 @@ const Field = ({ label, children, col = "col-12 col-md-6" }) => (
 );
 
 export default function CompanyAddresses() {
+  const { requirePermission } = useStaffPermissions();
   const userdata = JSON.parse(localStorage.getItem("data123") || "{}");
   const userid = userdata?.id;
   const usertype = userdata?.user_type;
@@ -410,7 +412,11 @@ export default function CompanyAddresses() {
                                 className="action-icon-view"
                               />
                               <FiEdit
-                                onClick={() => openEditModal(item.id, false)}
+                                onClick={() =>
+                                  requirePermission("/Admin/edit-company-address", () =>
+                                    openEditModal(item.id, false)
+                                  )
+                                }
                                 className="action-icon-edit"
                               />
                             </div>

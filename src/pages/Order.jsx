@@ -33,6 +33,7 @@ import FormControl from "@mui/material/FormControl";
 import FormLabel from "@mui/material/FormLabel";
 import { FaFileExcel } from "react-icons/fa";
 import ClearIcon from "@mui/icons-material/Clear";
+import { useStaffPermissions } from "../utils/permissions";
 
 const getDate30DaysAgo = () => {
   const d = new Date();
@@ -138,6 +139,7 @@ const getTrackStatusDotColor = (status) => {
 
 export default function Order() {
   const navigate = useNavigate();
+  const { requirePermission } = useStaffPermissions();
   const userid = JSON.parse(localStorage.getItem("data123") || "{}")?.id;
   const usertype = JSON.parse(localStorage.getItem("data123") || "{}")?.user_type;
 
@@ -1653,31 +1655,35 @@ export default function Order() {
                                                         </li>
                                                     }
 
-                                                    <li
-                                                      className="page_list"
-                                                      style={{
-                                                        cursor: "pointer",
-                                                        fontSize: "15px",
-                                                      }}
-                                                      onClick={() => {
-                                                        track(item);
-                                                      }}
-                                                    >
-                                                      <RoomIcon /> Track Order
-                                                    </li>
-                                                    <li
-                                                      className="page_list"
-                                                      style={{
-                                                        cursor: "pointer",
-                                                        fontSize: "15px",
-                                                      }}
-                                                      onClick={() => {
-                                                        assignclearing(item);
-                                                      }}
-                                                    >
-                                                      <NotInterestedIcon /> Assign
-                                                      Clearing
-                                                    </li>
+                                                      <li
+                                                        className="page_list"
+                                                        style={{
+                                                          cursor: "pointer",
+                                                          fontSize: "15px",
+                                                        }}
+                                                        onClick={() =>
+                                                          requirePermission("/Admin/trackorder", () => {
+                                                          track(item);
+                                                          })
+                                                        }
+                                                      >
+                                                        <RoomIcon /> Track Order
+                                                      </li>
+                                                      <li
+                                                        className="page_list"
+                                                        style={{
+                                                          cursor: "pointer",
+                                                          fontSize: "15px",
+                                                        }}
+                                                        onClick={() =>
+                                                          requirePermission("/AssignToClearing", () => {
+                                                          assignclearing(item);
+                                                          })
+                                                        }
+                                                      >
+                                                        <NotInterestedIcon /> Assign
+                                                        Clearing
+                                                      </li>
                                                     {
                                                       item.warehouse_freight_type ? "" :
                                                         <li
@@ -1694,19 +1700,21 @@ export default function Order() {
                                                           Estimate
                                                         </li>
                                                     }
-                                                    <li
-                                                      className="page_list"
-                                                      style={{
-                                                        cursor: "pointer",
-                                                        fontSize: "15px",
-                                                      }}
-                                                      onClick={() => {
-                                                        track123(item);
-                                                      }}
-                                                    >
-                                                      <WarehouseIcon /> Assign
-                                                      Warehouse
-                                                    </li>
+                                                      <li
+                                                        className="page_list"
+                                                        style={{
+                                                          cursor: "pointer",
+                                                          fontSize: "15px",
+                                                        }}
+                                                        onClick={() =>
+                                                          requirePermission("/add_freight_to_warehouse", () => {
+                                                          track123(item);
+                                                          })
+                                                        }
+                                                      >
+                                                        <WarehouseIcon /> Assign
+                                                        Warehouse
+                                                      </li>
                                                     <li
                                                       className="page_list"
                                                       style={{
@@ -1721,19 +1729,21 @@ export default function Order() {
                                                       Details
                                                     </li>
 
-                                                    <li
-                                                      className="page_list"
-                                                      style={{
-                                                        cursor: "pointer",
-                                                        fontSize: "15px",
-                                                      }}
-                                                      onClick={() => {
-                                                        handlenavival(item);
-                                                      }}
-                                                    >
-                                                      <LocalShippingIcon /> Delivery
-                                                      details
-                                                    </li>
+                                                      <li
+                                                        className="page_list"
+                                                        style={{
+                                                          cursor: "pointer",
+                                                          fontSize: "15px",
+                                                        }}
+                                                        onClick={() =>
+                                                          requirePermission("/Admin/updatedelivery", () => {
+                                                          handlenavival(item);
+                                                          })
+                                                        }
+                                                      >
+                                                        <LocalShippingIcon /> Delivery
+                                                        details
+                                                      </li>
                                                     <li className="page_list"
                                                       style={{
                                                         cursor: "pointer",

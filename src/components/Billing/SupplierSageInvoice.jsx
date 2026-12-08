@@ -7,6 +7,7 @@ import Swal from "sweetalert2";
 import { toast } from "react-toastify";
 import Viewsupplierinvoice from "./Viewsupplierinvoice";
 import CustomPagination from "../common/CustomPagination";
+import { useStaffPermissions } from "../../utils/permissions";
 
 const formatValue = (val, dec = 2, isPercent = false) => {
   if (val === null || val === undefined || val === "") {
@@ -28,6 +29,7 @@ export default function SupplierSageInvoice() {
   const userdata = JSON.parse(localStorage.getItem("data123") || "{}");
   const userid = userdata?.id;
   const usertype = userdata?.user_type;
+  const { requirePermission } = useStaffPermissions();
 
   const [data, setData] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
@@ -202,7 +204,7 @@ export default function SupplierSageInvoice() {
         <div className="d-flex justify-content-between align-items-center mb-3 manageFreight">
           <button
             className="btn btn-secondary"
-            onClick={naviagetpage}
+            onClick={() => requirePermission("/Admin/add-supplier-invoice", naviagetpage)}
           >
             Add New Invoice
           </button>
@@ -279,12 +281,12 @@ export default function SupplierSageInvoice() {
                           </div>
                           <ul className="dropdown-menu">
                             <li>
-                              <button type="button" className="dropdown-item" onClick={() => navigate("/Admin/view-supplier-invoice", { state: { item } })}>
+                              <button type="button" className="dropdown-item" onClick={() => requirePermission("/Admin/view-supplier-invoice", () => navigate("/Admin/view-supplier-invoice", { state: { item } }))}>
                                 View
                               </button>
                             </li>
                             <li>
-                              <button type="button" className="dropdown-item" onClick={() => setPrintItem(item)}>
+                              <button type="button" className="dropdown-item" onClick={() => requirePermission("/Admin/print-supplier-invoice", () => setPrintItem(item))}>
                                 Print
                               </button>
                             </li>
@@ -292,7 +294,7 @@ export default function SupplierSageInvoice() {
                               <button
                                 type="button"
                                 className="dropdown-item"
-                                onClick={() => AutoEditde(item)}
+                                onClick={() => requirePermission("/Admin/edit-supplier-invoice", () => AutoEditde(item))}
                               >
                                 Edit
                               </button>
@@ -301,7 +303,7 @@ export default function SupplierSageInvoice() {
                               <button
                                 type="button"
                                 className="dropdown-item"
-                                onClick={() => handleCopyInvoice(item)}
+                                onClick={() => requirePermission("/Admin/copy-supplier-invoice", () => handleCopyInvoice(item))}
                               >
                                 Copy
                               </button>
@@ -311,14 +313,20 @@ export default function SupplierSageInvoice() {
                                 type="button"
                                 className="dropdown-item text-danger"
                                 onClick={() =>
-                                  deletewarehouse(item.supplier_invoice_id)
+                                  requirePermission("/Admin/delete-supplier-invoice", () =>
+                                    deletewarehouse(item.supplier_invoice_id)
+                                  )
                                 }
                               >
                                 Delete
                               </button>
                             </li>
                             <li>
-                              <button type="button" className="dropdown-item">
+                              <button
+                                type="button"
+                                className="dropdown-item"
+                                onClick={() => requirePermission("/Admin/supplier-invoice-adjust")}
+                              >
                                 Create Supplier Adjust
                               </button>
                             </li>

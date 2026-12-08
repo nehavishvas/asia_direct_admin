@@ -19,6 +19,7 @@ import ClearIcon from '@mui/icons-material/Clear';
 import CancelIcon from '@mui/icons-material/Cancel';
 import Swal from "sweetalert2";
 import CustomPagination from "../common/CustomPagination";
+import { useStaffPermissions } from "../../utils/permissions";
 
 const pageSize = 10;
 
@@ -40,6 +41,7 @@ const getTodayDateString = () => {
 };
 
 export default function MAnageshipments() {
+  const { requirePermission } = useStaffPermissions();
   const getLoggedInUser = () => {
     try {
       const u = JSON.parse(localStorage.getItem("data123") || "{}");
@@ -811,7 +813,10 @@ export default function MAnageshipments() {
                       <FaFilePdf style={{ color: "#ff4d4f" }} />
                       PDF Report
                     </button> */}
-                  <button className="ms-2" onClick={openModal1}>
+                  <button
+                    className="ms-2"
+                    onClick={() => requirePermission("/Admin/addshipment", openModal1)}
+                  >
                     Add Shipment
                   </button>
                 </div>
@@ -981,9 +986,11 @@ export default function MAnageshipments() {
                                   <li>
                                     <delete
                                       className="dropdown-item"
-                                      onClick={() => {
-                                        deletewarehouse(item.id);
-                                      }}
+                                      onClick={() =>
+                                        requirePermission("/DeleteShipment", () => {
+                                          deletewarehouse(item.id);
+                                        })
+                                      }
                                     >
                                       <FiTrash2 className="action-icon-delete me-2" />
                                       Delete
@@ -992,9 +999,11 @@ export default function MAnageshipments() {
                                   <li>
                                     <p
                                       className="dropdown-item"
-                                      onClick={() => {
-                                        openModal2(item.id);
-                                      }}
+                                      onClick={() =>
+                                        requirePermission("/UpdateShipment", () => {
+                                          openModal2(item.id);
+                                        })
+                                      }
                                     >
                                       <FiEdit className="action-icon-edit me-2" />
                                       Edit

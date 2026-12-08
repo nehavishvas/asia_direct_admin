@@ -8,9 +8,11 @@ import FormControl from "@mui/material/FormControl";
 import { InputLabel, MenuItem, Select } from "@mui/material";
 import Swal from "sweetalert2";
 import CustomPagination from "../components/common/CustomPagination";
+import { useStaffPermissions } from "../utils/permissions";
 
 const pageSize = 10;
 export default function ClearanceOrder() {
+  const { requirePermission } = useStaffPermissions();
   const [openDropdown, setOpenDropdown] = useState(null);
   const [openSubmenu, setOpenSubmenu] = useState(null);
   const [show1, setShow1] = useState(false);
@@ -1163,7 +1165,9 @@ export default function ClearanceOrder() {
                                                     <li
                                                       className="dropdown-item"
                                                       onClick={() =>
-                                                        handleclick(item)
+                                                        requirePermission("/CompleteCleranceOrder", () =>
+                                                          handleclick(item)
+                                                        )
                                                       }
                                                     >
                                                       Cleared
@@ -1171,7 +1175,9 @@ export default function ClearanceOrder() {
                                                     <li
                                                       className="dropdown-item"
                                                       onClick={() =>
-                                                        handleclick1212(item)
+                                                        requirePermission("/InprocessCleranceOrder", () =>
+                                                          handleclick1212(item)
+                                                        )
                                                       }
                                                     >
                                                       In process
@@ -1179,7 +1185,9 @@ export default function ClearanceOrder() {
                                                     <li
                                                       className="dropdown-item"
                                                       onClick={() =>
-                                                        handleclick121212(item)
+                                                        requirePermission("/StillToCleranceOrder", () =>
+                                                          handleclick121212(item)
+                                                        )
                                                       }
                                                     >
                                                       Still to clear
@@ -1226,8 +1234,10 @@ export default function ClearanceOrder() {
                                                               <li
                                                                 className="dropdown-item"
                                                                 onClick={() =>
-                                                                  handleclickdelete(
-                                                                    item
+                                                                  requirePermission("/DeleteClearanceOrder", () =>
+                                                                    handleclickdelete(
+                                                                      item
+                                                                    )
                                                                   )
                                                                 }
                                                               >

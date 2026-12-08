@@ -25,6 +25,7 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import logo from "../../Assests/logo.png";
 import CustomPagination from "../common/CustomPagination";
+import { useStaffPermissions } from "../../utils/permissions";
 
 const parseDate = (dStr) => {
   if (!dStr) return new Date(0);
@@ -66,6 +67,7 @@ const style1 = {
 };
 
 export default function WarehouseOrder() {
+  const { requirePermission } = useStaffPermissions();
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [sortOrder, setSortOrder] = useState("newest");
@@ -1283,7 +1285,7 @@ export default function WarehouseOrder() {
 
   return (
     <>
-      {loader || hasPermission === null ? (
+      {hasPermission === null ? (
         <div className="loader-container">
           <div className="loader"></div>
           <p className="loader-text">Loading...</p>
@@ -1592,71 +1594,81 @@ export default function WarehouseOrder() {
                                                 </div>
                                               </div>
                                               <div className="col-md-6 d-inline-flex justify-content-end align-items-center action-icons-group">
-                                                 <FiCheckSquare
-                                                   className="action-icon"
-                                                   onClick={isReadOnly ? null : () => {
-                                                     console.log("Clicked Item Details:", item);
-                                                     handleEditClickAssign(
-                                                       item.freight_id || item.freight_ID || item.id,
-                                                       item.order_id,
-                                                     );
-                                                   }}
-                                                   style={{
-                                                     color: "#1b2245",
-                                                     cursor: isReadOnly ? "not-allowed" : "pointer",
-                                                     opacity: isReadOnly ? 0.4 : 1,
-                                                     pointerEvents: isReadOnly ? "none" : "auto",
-                                                   }}
-                                                   title="Assign Order"
-                                                 />
-                                                 <FiEdit
-                                                   className="action-icon-edit"
-                                                   onClick={isReadOnly ? null : () =>
-                                                     handleEditClick(
-                                                       item.freight_id,
-                                                       item.warehouse_assign_order_id,
-                                                       item.order_id,
-                                                     )
-                                                   }
-                                                   style={{
-                                                     cursor: isReadOnly ? "not-allowed" : "pointer",
-                                                     opacity: isReadOnly ? 0.4 : 1,
-                                                     pointerEvents: isReadOnly ? "none" : "auto",
-                                                   }}
-                                                 />
-                                                 <FiTrash2
-                                                   className="action-icon-delete"
-                                                   onClick={isReadOnly ? null : () =>
-                                                     handleEditClick12(
-                                                       item.warehouse_assign_order_id,
-                                                       item.order_id,
-                                                       item.freight_id,
-                                                     )
-                                                   }
-                                                   style={{
-                                                     cursor: isReadOnly ? "not-allowed" : "pointer",
-                                                     opacity: isReadOnly ? 0.4 : 1,
-                                                     pointerEvents: isReadOnly ? "none" : "auto",
-                                                   }}
-                                                 />
-                                                 <FiEye
-                                                   className="action-icon-view"
-                                                   onClick={() =>
-                                                     handleclicknavi(item)
-                                                   }
-                                                 />
-                                                 <FiPrinter
-                                                   className="action-icon"
-                                                   style={{
-                                                     cursor: "pointer",
-                                                     color: "#1b2245",
-                                                   }}
-                                                   onClick={() => {
-                                                     handlePdfPrint(item);
-                                                   }}
-                                                   title="Print PDF"
-                                                 />
-                                               </div>{" "}
+                                                <FiCheckSquare
+                                                  className="action-icon"
+                                                  onClick={isReadOnly ? null : () =>
+                                                    requirePermission("/assign-warehouse-order", () => {
+                                                      console.log("Clicked Item Details:", item);
+                                                      handleEditClickAssign(
+                                                        item.freight_id || item.freight_ID || item.id,
+                                                        item.order_id,
+                                                      );
+                                                    })
+                                                  }
+                                                  style={{
+                                                    color: "#1b2245",
+                                                    cursor: isReadOnly ? "not-allowed" : "pointer",
+                                                    opacity: isReadOnly ? 0.4 : 1,
+                                                    pointerEvents: isReadOnly ? "none" : "auto",
+                                                  }}
+                                                  title="Assign Order"
+                                                />
+                                                <FiEdit
+                                                  className="action-icon-edit"
+                                                  onClick={isReadOnly ? null : () =>
+                                                    requirePermission("/editWarehouseDetails", () =>
+                                                      handleEditClick(
+                                                        item.freight_id,
+                                                        item.warehouse_assign_order_id,
+                                                        item.order_id,
+                                                      )
+                                                    )
+                                                  }
+                                                  style={{
+                                                    cursor: isReadOnly ? "not-allowed" : "pointer",
+                                                    opacity: isReadOnly ? 0.4 : 1,
+                                                    pointerEvents: isReadOnly ? "none" : "auto",
+                                                  }}
+                                                />
+                                                <FiTrash2
+                                                  className="action-icon-delete"
+                                                  onClick={isReadOnly ? null : () =>
+                                                    requirePermission("/delete-warehouse-order", () =>
+                                                      handleEditClick12(
+                                                        item.warehouse_assign_order_id,
+                                                        item.order_id,
+                                                        item.freight_id,
+                                                      )
+                                                    )
+                                                  }
+                                                  style={{
+                                                    cursor: isReadOnly ? "not-allowed" : "pointer",
+                                                    opacity: isReadOnly ? 0.4 : 1,
+                                                    pointerEvents: isReadOnly ? "none" : "auto",
+                                                  }}
+                                                />
+                                                <FiEye
+                                                  className="action-icon-view"
+                                                  onClick={() =>
+                                                    requirePermission("/Admin/warehousedetails", () =>
+                                                      handleclicknavi(item)
+                                                    )
+                                                  }
+                                                />
+                                                <FiPrinter
+                                                  className="action-icon"
+                                                  style={{
+                                                    cursor: "pointer",
+                                                    color: "#1b2245",
+                                                  }}
+                                                  onClick={() =>
+                                                    requirePermission("/print-warehouse-order", () => {
+                                                      handlePdfPrint(item);
+                                                    })
+                                                  }
+                                                  title="Print PDF"
+                                                />
+                                              </div>{" "}
                                             </div>
                                           </div>
                                         </td>
@@ -1962,7 +1974,9 @@ export default function WarehouseOrder() {
                                     }}
                                     data-bs-toggle="modal"
                                     data-bs-target="#exampleModal"
-                                    onClick={handleCloseModal}
+                                    onClick={() =>
+                                      requirePermission("/add-warehouse-order", handleCloseModal)
+                                    }
                                   >
                                     <i
                                       class="fa fa-plus"

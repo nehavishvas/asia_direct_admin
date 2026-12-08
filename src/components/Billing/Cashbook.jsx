@@ -7,10 +7,12 @@ import { BsThreeDotsVertical, BsPlus } from "react-icons/bs";
 import { FiTrash2, FiX } from "react-icons/fi";
 import Swal from "sweetalert2";
 import CustomPagination from "../common/CustomPagination";
+import { useStaffPermissions } from "../../utils/permissions";
 
 const pageSize = 10;
 export default function Cashbook() {
   const navigate = useNavigate();
+  const { requirePermission } = useStaffPermissions();
   const [data, setData] = useState([]);
   const [clients, setClients] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
@@ -783,7 +785,7 @@ export default function Cashbook() {
                 <button
                   className="btn btn-primary blueBtn"
                   style={{ height: "38px" }}
-                  onClick={() => navigate("/Admin/customer-unallocated-report")}
+                  onClick={() => requirePermission("/Admin/cashbook-receipt-report", () => navigate("/Admin/customer-unallocated-report"))}
                 >
                   Reciept Report
                 </button>
@@ -840,7 +842,7 @@ export default function Cashbook() {
                   <button className="btn btn-secondary" style={{ height: "38px" }} onClick={handlecjh}>
                     Search
                   </button>
-                  <button className="btn btn-primary mx-2" style={{ height: "38px" }} onClick={handleAddNewClick}>
+                  <button className="btn btn-primary mx-2" style={{ height: "38px" }} onClick={() => requirePermission("/Admin/add-cashbook", handleAddNewClick)}>
                     Add Cashbook
                   </button>
                 </div>
@@ -1067,7 +1069,9 @@ export default function Cashbook() {
                                           className="dropdown-item"
                                           onClick={(e) => {
                                             e.stopPropagation();
-                                            setOpenSplitMenuId(item.id);
+                                            requirePermission("/Admin/split-cashbook", () => {
+                                              setOpenSplitMenuId(item.id);
+                                            });
                                           }}
                                         >
                                           Split
@@ -1077,7 +1081,7 @@ export default function Cashbook() {
                                         <button
                                           type="button"
                                           className="dropdown-item"
-                                          onClick={() => handleEditClick(item)}
+                                          onClick={() => requirePermission("/Admin/edit-cashbook", () => handleEditClick(item))}
                                         >
                                           Edit
                                         </button>
@@ -1086,7 +1090,7 @@ export default function Cashbook() {
                                         <button
                                           type="button"
                                           className="dropdown-item"
-                                          onClick={() => handleCopyClick(item)}
+                                          onClick={() => requirePermission("/Admin/copy-cashbook", () => handleCopyClick(item))}
                                         >
                                           Copy
                                         </button>
@@ -1095,7 +1099,7 @@ export default function Cashbook() {
                                         <button
                                           type="button"
                                           className="dropdown-item text-danger"
-                                          onClick={() => handleDeleteClick(item.id)}
+                                          onClick={() => requirePermission("/Admin/delete-cashbook", () => handleDeleteClick(item.id))}
                                         >
                                           Delete
                                         </button>

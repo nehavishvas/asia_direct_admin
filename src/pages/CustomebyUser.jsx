@@ -28,9 +28,11 @@ import CloseIcon from "@mui/icons-material/Close";
 import { AssignmentTurnedIn } from "@mui/icons-material";
 import Swal from "sweetalert2";
 import CustomPagination from "../components/common/CustomPagination";
+import { useStaffPermissions } from "../utils/permissions";
 
 const pageSize = 10;
 export default function CustomebyUserap() {
+  const { requirePermission } = useStaffPermissions();
   const [currentPage, setCurrentPage] = useState(1);
   const [data, setData] = useState({
     trans_reference: "",
@@ -1710,9 +1712,11 @@ export default function CustomebyUserap() {
 
                                               <a
                                                 className="dropdown-item li_icon"
-                                                onClick={() => {
-                                                  handlelcickdelete(item.id);
-                                                }}
+                                                onClick={() =>
+                                                  requirePermission("/delete-clearing", () => {
+                                                    handlelcickdelete(item.id);
+                                                  })
+                                                }
                                               >
                                                 <FiTrash2
                                                   className="action-icon-delete me-2"
@@ -1721,9 +1725,11 @@ export default function CustomebyUserap() {
                                               </a>
                                               <a
                                                 className="dropdown-item li_icon"
-                                                onClick={() => {
-                                                  handleclickdecli(item.id);
-                                                }}
+                                                onClick={() =>
+                                                  requirePermission("/status-clearance", () => {
+                                                    handleclickdecli(item.id);
+                                                  })
+                                                }
                                               >
                                                 <CancelIcon
                                                   style={{
@@ -1737,9 +1743,11 @@ export default function CustomebyUserap() {
                                               </a>
                                               <a
                                                 className="dropdown-item li_icon"
-                                                onClick={() => {
-                                                  handleclickaccc(item.id);
-                                                }}
+                                                onClick={() =>
+                                                  requirePermission("/status-clearance", () => {
+                                                    handleclickaccc(item.id);
+                                                  })
+                                                }
                                               >
                                                 <CheckCircleIcon
                                                   style={{
@@ -1769,11 +1777,13 @@ export default function CustomebyUserap() {
                                               </a> */}
                                               <a
                                                 className="dropdown-item li_icon"
-                                                onClick={() => {
-                                                  handleclickaccname123234(
-                                                    item
-                                                  );
-                                                }}
+                                                onClick={() =>
+                                                  requirePermission("/Admin/shipping-estimate-clearence", () => {
+                                                    handleclickaccname123234(
+                                                      item
+                                                    );
+                                                  })
+                                                }
                                               >
                                                 <CalculateIcon
                                                   style={{
@@ -1803,9 +1813,11 @@ export default function CustomebyUserap() {
                                               </a>
                                               <a
                                                 className="dropdown-item li_icon"
-                                                onClick={() => {
-                                                  handleModal(item.id);
-                                                }}
+                                                onClick={() =>
+                                                  requirePermission("/AttachedShippingEstimate", () => {
+                                                    handleModal(item.id);
+                                                  })
+                                                }
                                               >
                                                 <CalculateIcon
                                                   style={{
@@ -1819,9 +1831,11 @@ export default function CustomebyUserap() {
                                               </a>
                                               <a
                                                 className="dropdown-item li_icon"
-                                                onClick={() => {
-                                                  handleclickaccname123(item);
-                                                }}
+                                                onClick={() =>
+                                                  requirePermission("/MoveToClearaneOrder", () => {
+                                                    handleclickaccname123(item);
+                                                  })
+                                                }
                                               >
                                                 <SwapHorizontalCircleIcon
                                                   style={{

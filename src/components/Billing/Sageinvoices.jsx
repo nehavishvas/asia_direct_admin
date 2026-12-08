@@ -7,10 +7,12 @@ import CloseIcon from "@mui/icons-material/Close";
 import { FiTrash2 } from "react-icons/fi";
 import Swal from "sweetalert2";
 import CustomPagination from "../common/CustomPagination";
+import { useStaffPermissions } from "../../utils/permissions";
 
 const pageSize = 10;
 
 export default function Sageinvoices() {
+  const { requirePermission } = useStaffPermissions();
   const [currentPage, setCurrentPage] = useState(1);
   const [data, setData] = useState([]);
   const [files, setFiles] = useState(null);
@@ -356,7 +358,9 @@ export default function Sageinvoices() {
                               <button
                                 className="tableBtn"
                                 onClick={() => {
-                                  handleclick(item);
+                                  requirePermission("/Admin/upload-sageinvoice", () => {
+                                    handleclick(item);
+                                  });
                                 }}
                               >
                                 Upload
@@ -383,7 +387,9 @@ export default function Sageinvoices() {
                               <FiTrash2
                                 className="action-icon-delete"
                                 onClick={() => {
-                                  deletewarehouse(item.id);
+                                  requirePermission("/Admin/delete-sageinvoice", () => {
+                                    deletewarehouse(item.id);
+                                  });
                                 }}
                               />
                             </td>

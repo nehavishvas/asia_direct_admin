@@ -6,9 +6,11 @@ import Swal from "sweetalert2";
 import { Box, Button, Modal } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
 import CustomPagination from "../common/CustomPagination";
+import { useStaffPermissions } from "../../utils/permissions";
 const pageSize = 10;
 
 export default function CustomesClearingAgent() {
+  const { requirePermission } = useStaffPermissions();
   const [currentPage, setCurrentPage] = useState(1);
   const [hasPermission, setHasPermission] = useState(null);
   const userid = JSON.parse(localStorage.getItem("data123"))?.id;
@@ -276,7 +278,7 @@ export default function CustomesClearingAgent() {
                 />
                 <button
                   className="blueBtn"
-                  onClick={() => setIsModalOpen(true)}
+                  onClick={() => requirePermission("/Admin/add-customs-clearing-agent", () => setIsModalOpen(true))}
                 >
                   Add Customs Agent
                 </button>
@@ -316,11 +318,11 @@ export default function CustomesClearingAgent() {
                           <div className="d-flex align-items-center">
                             <FiEdit
                               className="action-icon-edit"
-                              onClick={() => openModal2(item.id)}
+                              onClick={() => requirePermission("/Admin/edit-customs-clearing-agent", () => openModal2(item.id))}
                             />
                             <FiTrash2
                               className="action-icon-delete"
-                              onClick={() => handledelete(item.id)}
+                              onClick={() => requirePermission("/Admin/delete-customs-clearing-agent", () => handledelete(item.id))}
                             />
                           </div>
                         </td>

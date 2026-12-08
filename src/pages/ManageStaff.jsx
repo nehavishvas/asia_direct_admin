@@ -14,6 +14,7 @@ import { Box, Button, Modal } from "@mui/material";
 import { useNavigate } from "react-router-dom";
 import CloseIcon from "@mui/icons-material/Close";
 import CustomPagination from "../components/common/CustomPagination";
+import { useStaffPermissions } from "../utils/permissions";
 const ITEM_HEIGHT = 48;
 const ITEM_PADDING_TOP = 8;
 const MenuProps = {
@@ -30,6 +31,7 @@ const countries = [
   { id: "245", name: "Zambia" },
 ];
 export default function ManageStaff() {
+  const { requirePermission } = useStaffPermissions();
   const [isChecked, setIsChecked] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [inputdata, setInputdata] = useState([]);
@@ -691,12 +693,20 @@ export default function ManageStaff() {
                           ></input>
                         </div>
                         <div className="ms-2">
-                          <button type="button" onClick={openModal}>
+                          <button
+                            type="button"
+                            onClick={() => requirePermission("/add-staff", openModal)}
+                          >
                             Add
                           </button>
                         </div>
                         <div className="ms-2">
-                          <button type="button" onClick={handleclickKPI}>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              requirePermission("/Admin/staff-leave-request", handleclickKPI)
+                            }
+                          >
                             Leave Request
                           </button>
                         </div>
@@ -1038,9 +1048,11 @@ export default function ManageStaff() {
                                   <div className="d-flex align-items-center">
                                     <FiEdit
                                       className="action-icon-edit"
-                                      onClick={() => {
-                                        openModal2(item.id);
-                                      }}
+                                      onClick={() =>
+                                        requirePermission("/update-staff", () => {
+                                          openModal2(item.id);
+                                        })
+                                      }
                                     />
                                     <FiMessageSquare
                                       style={{ cursor: "pointer", color: "#28a745" }}
@@ -1050,13 +1062,15 @@ export default function ManageStaff() {
                                       }}
                                       title="Message"
                                     />
-                                     <FiTrash2
-                                       className="action-icon-delete"
-                                       style={{ color: "#be191d", cursor: "pointer" }}
-                                       onClick={() => {
-                                         handledelete(item.id);
-                                       }}
-                                     />
+                                    <FiTrash2
+                                      className="action-icon-delete"
+                                      style={{ color: "#be191d", cursor: "pointer" }}
+                                      onClick={() =>
+                                        requirePermission("/delete-staff", () => {
+                                          handledelete(item.id);
+                                        })
+                                      }
+                                    />
                                   </div>
                                 </td>
                               </tr>

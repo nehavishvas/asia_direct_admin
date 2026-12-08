@@ -6,9 +6,11 @@ import Swal from "sweetalert2";
 import { Box, Button, Modal } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
 import CustomPagination from "../common/CustomPagination";
+import { useStaffPermissions } from "../../utils/permissions";
 const pageSize = 10;
 
 export default function GroupageWarehouse() {
+  const { requirePermission } = useStaffPermissions();
   const [currentPage, setCurrentPage] = useState(1);
   const [hasPermission, setHasPermission] = useState(null);
   const userid = JSON.parse(localStorage.getItem("data123"))?.id;
@@ -275,7 +277,7 @@ export default function GroupageWarehouse() {
                 />
                 <button
                   className="blueBtn"
-                  onClick={() => setIsModalOpen(true)}
+                  onClick={() => requirePermission("/Admin/add-groupage-handler", () => setIsModalOpen(true))}
                 >
                   Add Groupage Warehouse
                 </button>
@@ -315,11 +317,11 @@ export default function GroupageWarehouse() {
                           <div className="d-flex align-items-center">
                             <FiEdit
                               className="action-icon-edit"
-                              onClick={() => openModal2(item.id)}
+                              onClick={() => requirePermission("/Admin/edit-groupage-handler", () => openModal2(item.id))}
                             />
                             <FiTrash2
                               className="action-icon-delete"
-                              onClick={() => handledelete(item.id)}
+                              onClick={() => requirePermission("/Admin/delete-groupage-handler", () => handledelete(item.id))}
                             />
                           </div>
                         </td>

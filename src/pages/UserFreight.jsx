@@ -12,6 +12,7 @@ import Swal from "sweetalert2";
 import SupportAgentSharpIcon from "@mui/icons-material/SupportAgentSharp";
 import CloseIcon from "@mui/icons-material/Close";
 import CustomPagination from "../components/common/CustomPagination";
+import { useStaffPermissions } from "../utils/permissions";
 import {
   Box,
   Button,
@@ -28,6 +29,7 @@ const pageSize = 10;
 
 export default function UserFreight() {
   const naviagte = useNavigate();
+  const { requirePermission } = useStaffPermissions();
   const [options, setOptions] = useState();
   const [data, setData] = useState([]);
   const [dataId, setDataId] = useState();
@@ -1097,9 +1099,11 @@ export default function UserFreight() {
                                               </a>
                                               <a
                                                 className="dropdown-item li_icon"
-                                                onClick={() => {
-                                                  hanldeclicknavi2(item.freight_id);
-                                                }}
+                                                onClick={() =>
+                                                  requirePermission("/Admin/shipping-estimate-client", () => {
+                                                    hanldeclicknavi2(item.freight_id);
+                                                  })
+                                                }
                                               >
                                                 <SupportAgentSharpIcon
                                                   style={{
@@ -1145,9 +1149,11 @@ export default function UserFreight() {
                                               </a>
                                               <a
                                                 className="dropdown-item li_icon"
-                                                onClick={() => {
-                                                  handledelete(item.id);
-                                                }}
+                                                onClick={() =>
+                                                  requirePermission("/delete-freight", () => {
+                                                    handledelete(item.id);
+                                                  })
+                                                }
                                               >
                                                 <FiTrash2
                                                   className="action-icon-delete me-2"
@@ -1174,11 +1180,13 @@ export default function UserFreight() {
                                                 <div className="action_btn">
                                                   <div
                                                     type="button"
-                                                    onClick={() => {
-                                                      handleupdate(
-                                                        item.freight_id
-                                                      );
-                                                    }}
+                                                    onClick={() =>
+                                                      requirePermission("/update-freights", () => {
+                                                        handleupdate(
+                                                          item.freight_id
+                                                        );
+                                                      })
+                                                    }
                                                     className="border-0 outline-none li_icon"
                                                     data-bs-toggle="modal"
                                                     data-bs-target="#staticBackdrop"
@@ -1194,11 +1202,13 @@ export default function UserFreight() {
                                                 <div className="action_btn">
                                                   <div
                                                     type="button"
-                                                    onClick={() => {
-                                                      handledeclined(
-                                                        item.freight_id
-                                                      );
-                                                    }}
+                                                    onClick={() =>
+                                                      requirePermission("/status-freight", () => {
+                                                        handledeclined(
+                                                          item.freight_id
+                                                        );
+                                                      })
+                                                    }
                                                     className="border-0 outline-none li_icon"
                                                   >
                                                     <CancelIcon
@@ -1218,11 +1228,13 @@ export default function UserFreight() {
                                                 <div className="action_btn">
                                                   <div
                                                     type="button"
-                                                    onClick={() => {
-                                                      handleaccepted(
-                                                        item.freight_id
-                                                      );
-                                                    }}
+                                                    onClick={() =>
+                                                      requirePermission("/status-freight", () => {
+                                                        handleaccepted(
+                                                          item.freight_id
+                                                        );
+                                                      })
+                                                    }
                                                     className="border-0 outline-none li_icon"
                                                   >
                                                     <CheckCircleIcon
@@ -1242,11 +1254,13 @@ export default function UserFreight() {
                                                 <div className="action_btn">
                                                   <div
                                                     type="button"
-                                                    onClick={() => {
-                                                      handleopenmodal(
-                                                        item.freight_id
-                                                      );
-                                                    }}
+                                                    onClick={() =>
+                                                      requirePermission("/AttachedShippingEstimate", () => {
+                                                        handleopenmodal(
+                                                          item.freight_id
+                                                        );
+                                                      })
+                                                    }
                                                     className="border-0 outline-none li_icon"
                                                   >
                                                     <CheckCircleIcon

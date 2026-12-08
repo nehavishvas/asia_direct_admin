@@ -124,7 +124,15 @@ export default function ShippingEstimate() {
   const [openmodal, setOpenmodal] = useState(false);
   const [selected, setSelected] = useState([]); // selected ID's
   const [open, setOpen] = useState(false);
+  const [estimateLockStatus, setEstimateLockStatus] = useState({
+    quote_type: "",
+    is_approved: null,
+  });
   const navigate = useNavigate();
+
+  const isEstimateLocked =
+    String(estimateLockStatus?.quote_type || "").trim().toLowerCase() === "supplier" &&
+    [1, 2].includes(Number(estimateLockStatus?.is_approved));
 
   // Dynamic Rows for each section
   const [originRows, setOriginRows] = useState([]);
@@ -234,6 +242,11 @@ export default function ShippingEstimate() {
 
         if (!estimateData) return;
 
+        setEstimateLockStatus({
+          quote_type: estimateData.quote_type || "",
+          is_approved: estimateData.is_approved ?? null,
+        });
+
         const unitVal = estimateData.chargeable_unit || estimateData.chargable_unit || getdata122?.chargeable_unit || getdata122?.chargable_unit || "";
         const rateVal = estimateData.chargeable ?? estimateData.chargable_rate ?? estimateData.chargable ?? getdata122?.chargeable ?? getdata122?.chargable_rate ?? "";
 
@@ -308,26 +321,7 @@ export default function ShippingEstimate() {
           if (transit.length > 0) setTransitRows(transit);
           if (dest.length > 0) setDestinationRows(dest);
           if (admin.length > 0) setAdminRows(admin);
-          if (vesselHandling.length > 0) {
-            setVesselHandlingRows(vesselHandling);
-          } else {
-            setVesselHandlingRows([
-              {
-                id: 7,
-                description: "",
-                qty: "",
-                currency: "Select",
-                cost: "",
-                unitType: "Select",
-                gp_percent: "",
-                sales_price: "",
-                roe: "",
-                vatTyp: "",
-                discPercent: "",
-                comment: "",
-              }
-            ]);
-          }
+          setVesselHandlingRows(vesselHandling);
           if (customs.length > 0) setCustomsRows(customs);
         }
       }
@@ -341,6 +335,7 @@ export default function ShippingEstimate() {
   };
 
   const handlechangecalc = (e) => {
+    if (isEstimateLocked) return;
     const { name, value } = e.target;
     setFreight((prevInputData) => ({
       ...prevInputData,
@@ -352,6 +347,7 @@ export default function ShippingEstimate() {
   };
 
   const handleInvoiceForChange = async (e) => {
+    if (isEstimateLocked) return;
     const selectedCountry = e.target.value;
     setFreight((prev) => ({
       ...prev,
@@ -467,12 +463,14 @@ export default function ShippingEstimate() {
   };
 
   const updateRowField = (setter, id, field, value) => {
+    if (isEstimateLocked) return;
     setter((prev) =>
       prev.map((row) => (row.id === id ? { ...row, [field]: value } : row))
     );
   };
 
   const handleBlur = (setter, id, field, value, dec = 2, isPercent = false) => {
+    if (isEstimateLocked) return;
     setter((prev) =>
       prev.map((row) =>
         row.id === id ? { ...row, [field]: formatNumber(value, dec, isPercent) } : row
@@ -481,6 +479,7 @@ export default function ShippingEstimate() {
   };
 
   const handleFocus = (setter, id, field, value) => {
+    if (isEstimateLocked) return;
     setter((prev) =>
       prev.map((row) =>
         row.id === id
@@ -525,6 +524,7 @@ export default function ShippingEstimate() {
         <td>
           <select
             className="supplier_form"
+            disabled={isEstimateLocked}
             value={row.admin_frieght_component_id || (row.description === "Note" ? "Note" : "")}
             onChange={(e) =>
               handleDropdownChange(setter, dropdown, row.id, e.target.value)
@@ -554,6 +554,7 @@ export default function ShippingEstimate() {
             }}
             type="text"
             className="supplier_form"
+            disabled={isEstimateLocked}
             onChange={(e) => updateRowField(setter, row.id, "qty", e.target.value)}
             value={row.qty || ""}
             placeholder="0.00"
@@ -569,6 +570,7 @@ export default function ShippingEstimate() {
               paddingLeft: 5,
               border: 0,
             }}
+            disabled={isEstimateLocked}
             onChange={(e) => updateRowField(setter, row.id, "currency", e.target.value)}
             value={row.currency || "Select"}
           >
@@ -593,6 +595,7 @@ export default function ShippingEstimate() {
             }}
             type="text"
             className="supplier_form"
+            disabled={isEstimateLocked}
             onKeyPress={handlepresss}
             onChange={(e) => updateRowField(setter, row.id, "cost", e.target.value)}
             onBlur={(e) => handleBlur(setter, row.id, "cost", e.target.value, 2)}
@@ -611,6 +614,7 @@ export default function ShippingEstimate() {
               paddingLeft: 5,
               border: 0,
             }}
+            disabled={isEstimateLocked}
             onChange={(e) => updateRowField(setter, row.id, "unitType", e.target.value)}
             value={row.unitType || "Select"}
           >
@@ -665,6 +669,7 @@ export default function ShippingEstimate() {
             }}
             type="text"
             className="supplier_form"
+            disabled={isEstimateLocked}
             onChange={(e) => updateRowField(setter, row.id, "gp_percent", e.target.value)}
             value={row.gp_percent || ""}
             placeholder="0.00"
@@ -696,6 +701,7 @@ export default function ShippingEstimate() {
               border: "0px",
               verticalAlign: "middle",
             }}
+            disabled={isEstimateLocked}
             onChange={(e) => updateRowField(setter, row.id, "roe", e.target.value)}
             onBlur={(e) => handleBlur(setter, row.id, "roe", e.target.value, 4)}
             onFocus={(e) => handleFocus(setter, row.id, "roe", row.roe || "")}
@@ -721,6 +727,7 @@ export default function ShippingEstimate() {
         </td>
         <td>
           <select
+            disabled={isEstimateLocked}
             onChange={(e) => updateRowField(setter, row.id, "vatTyp", e.target.value)}
             value={row.vatTyp || ""}
           >
@@ -733,6 +740,7 @@ export default function ShippingEstimate() {
           <input
             type="text"
             placeholder="0.00"
+            disabled={isEstimateLocked}
             onChange={(e) => updateRowField(setter, row.id, "discPercent", e.target.value)}
             onBlur={(e) => handleBlur(setter, row.id, "discPercent", e.target.value, 2, true)}
             onFocus={(e) => handleFocus(setter, row.id, "discPercent", row.discPercent || "")}
@@ -762,7 +770,7 @@ export default function ShippingEstimate() {
           <input
             type="text"
             placeholder="0.00"
-            disabled={!(row.vatTyp === "Manual VAT" || row.vatTyp === "Manual VAT (Capital Goods)")}
+            disabled={isEstimateLocked || !(row.vatTyp === "Manual VAT" || row.vatTyp === "Manual VAT (Capital Goods)")}
             value={(row.vatTyp === "Manual VAT" || row.vatTyp === "Manual VAT (Capital Goods)") ? (row.vat ?? "") : formatNumber(calc.vat, 2)}
             onChange={(e) => updateRowField(setter, row.id, "vat", e.target.value)}
             onBlur={(e) => handleBlur(setter, row.id, "vat", e.target.value, 2)}
@@ -783,17 +791,20 @@ export default function ShippingEstimate() {
           <input
             type="text"
             placeholder="Comment"
+            disabled={isEstimateLocked}
             onChange={(e) => updateRowField(setter, row.id, "comment", e.target.value)}
             value={row.comment || ""}
             className="supplier_form"
           />
         </td>
         <td>
-          <FiTrash2
-            className="text-danger"
-            style={{ cursor: "pointer" }}
-            onClick={() => deleteRow(setter, row.id)}
-          />
+          {!isEstimateLocked && (
+            <FiTrash2
+              className="text-danger"
+              style={{ cursor: "pointer" }}
+              onClick={() => deleteRow(setter, row.id)}
+            />
+          )}
         </td>
       </tr>
     );
@@ -927,6 +938,10 @@ export default function ShippingEstimate() {
     customsRowsData.reduce((sum, item) => sum + item.calc.inclusive, 0);
 
   const estimateCalculate = async () => {
+    if (isEstimateLocked) {
+      toast.warning("This supplier quote is already processed and cannot be edited or added.");
+      return;
+    }
     try {
       const allComponents = [];
 
@@ -1476,6 +1491,7 @@ export default function ShippingEstimate() {
   }, [freight]);
 
   const handleDropdownChange = (setter, dropdownData, id, selectedId) => {
+    if (isEstimateLocked) return;
     const component = dropdownData.find(item => String(item.admin_frieght_component_id) === String(selectedId));
     setter(prev => prev.map(row => {
       if (row.id === id) {
@@ -1589,6 +1605,7 @@ export default function ShippingEstimate() {
 
   // Helper Functions
   const appendRow = (setter) => {
+    if (isEstimateLocked) return;
     setter(prev => [
       ...prev,
       {
@@ -1610,6 +1627,7 @@ export default function ShippingEstimate() {
   };
 
   const deleteRow = (setter, id) => {
+    if (isEstimateLocked) return;
     setter(prevRows => prevRows.filter(row => row.id !== id));
   };
 
@@ -1724,6 +1742,17 @@ export default function ShippingEstimate() {
                     </div>
                   </div>
                 </div>
+
+                {isEstimateLocked && (
+                  <div
+                    className={`alert ${Number(estimateLockStatus?.is_approved) === 1 ? "alert-info" : "alert-warning"} py-2 mb-3`}
+                    role="alert"
+                  >
+                    {Number(estimateLockStatus?.is_approved) === 1
+                      ? "This supplier quote is already approved and cannot be edited or added."
+                      : "This supplier quote is rejected/closed and cannot be edited or added."}
+                  </div>
+                )}
 
                 <section ref={pdfRef} style={{ margin: 0, padding: 0 }}>
                   <div
@@ -1953,6 +1982,7 @@ export default function ShippingEstimate() {
                                             type="text"
                                             onKeyPress={handlepresss}
                                             name="chargable_rate"
+                                            disabled={isEstimateLocked}
                                             value={freight.chargable_rate || ""}
                                             onChange={handlechangecalc}
                                             style={{
@@ -1970,6 +2000,7 @@ export default function ShippingEstimate() {
                                           />
                                           <select
                                             name="chargeable_unit"
+                                            disabled={isEstimateLocked}
                                             style={{
                                               height: 28,
                                               width: "55%",
@@ -2041,6 +2072,7 @@ export default function ShippingEstimate() {
                                         </p>
                                         <select
                                           className="select_supplier border"
+                                          disabled={isEstimateLocked}
                                           style={{
                                             margin: 0,
                                             fontSize: 13,
@@ -2073,6 +2105,7 @@ export default function ShippingEstimate() {
                                         <input
                                           type="text"
                                           name="payment_terms"
+                                          disabled={isEstimateLocked}
                                           value={freight?.payment_terms || ""}
                                           onChange={handlechangecalc}
                                           style={{
@@ -2104,6 +2137,7 @@ export default function ShippingEstimate() {
                                     <td style={{ paddingBottom: 3, fontSize: 13, textAlign: "right", paddingRight: "6px" }}>
                                       <select
                                         name="invoice_for_country"
+                                        disabled={isEstimateLocked}
                                         value={freight.invoice_for_country || ""}
                                         onChange={handleInvoiceForChange}
                                         style={{ width: "180px", padding: "2px" }}
@@ -2128,6 +2162,7 @@ export default function ShippingEstimate() {
                                       <input
                                         type="text"
                                         name="customer_invoice_no"
+                                        disabled={isEstimateLocked}
                                         value={freight.customer_invoice_no || ""}
                                         onChange={handlechangecalc}
                                         style={{ width: "180px", padding: "2px" }}
@@ -2181,6 +2216,7 @@ export default function ShippingEstimate() {
                                       <input
                                         type="text"
                                         name="quote_validity"
+                                        disabled={isEstimateLocked}
                                         value={freight.quote_validity || ""}
                                         onChange={handlechangecalc}
                                         style={{ width: "180px", padding: "2px" }}
@@ -2396,7 +2432,7 @@ export default function ShippingEstimate() {
                           {/* origin charges */}
                           <tr className="estimate-section-row">
                             <td colSpan={19}>
-                              <strong>Origin Charges <i class="fa fa-plus appendIcon" style={{ cursor: "pointer" }} onClick={() => appendRow(setOriginRows)}></i></strong>
+                              <strong>Origin Charges {!isEstimateLocked && <i class="fa fa-plus appendIcon" style={{ cursor: "pointer" }} onClick={() => appendRow(setOriginRows)}></i>}</strong>
                             </td>
                           </tr>
                           {originRowsData.map(({ row, calc }) => renderRow(row, calc, setOriginRows, originDropdown))}
@@ -2422,7 +2458,7 @@ export default function ShippingEstimate() {
                           {/* freight charges */}
                           <tr className="estimate-section-row" >
                             <td colSpan={19}>
-                              <strong>Freight Charges  <i class="fa fa-plus appendIcon" style={{ cursor: "pointer" }} onClick={() => appendRow(setFreightRows)}></i></strong>
+                              <strong>Freight Charges  {!isEstimateLocked && <i class="fa fa-plus appendIcon" style={{ cursor: "pointer" }} onClick={() => appendRow(setFreightRows)}></i>}</strong>
                             </td>
                           </tr>
                           {freightRowsData.map(({ row, calc }) => renderRow(row, calc, setFreightRows, freightDropdown))}
@@ -2453,8 +2489,10 @@ export default function ShippingEstimate() {
                           <tr className="estimate-section-row">
                             <td colSpan={19}>
                               <strong>Transit Charges</strong>
-                              <i className="fa fa-plus appendIcon ms-2" style={{ cursor: "pointer" }}
-                                onClick={() => appendRow(setTransitRows)}></i>
+                              {!isEstimateLocked && (
+                                <i className="fa fa-plus appendIcon ms-2" style={{ cursor: "pointer" }}
+                                  onClick={() => appendRow(setTransitRows)}></i>
+                              )}
                             </td>
                           </tr>
                           {transitRowsData.map(({ row, calc }) => renderRow(row, calc, setTransitRows, transitDropdown))}
@@ -2480,8 +2518,10 @@ export default function ShippingEstimate() {
                           {/* Destination Charges */}
                           <tr className="estimate-section-row" >
                             <td colSpan={19}>
-                              <strong>Destination Charges <i className="fa fa-plus appendIcon ms-2" style={{ cursor: "pointer" }}
-                                onClick={() => appendRow(setDestinationRows)}></i>
+                              <strong>Destination Charges {!isEstimateLocked && (
+                                <i className="fa fa-plus appendIcon ms-2" style={{ cursor: "pointer" }}
+                                  onClick={() => appendRow(setDestinationRows)}></i>
+                              )}
                               </strong>
                             </td>
                           </tr>
@@ -2507,8 +2547,10 @@ export default function ShippingEstimate() {
                           </tr>
                           <tr className="estimate-section-row">
                             <td colSpan={19}>
-                              <strong>Admin Charges <i className="fa fa-plus ms-2 appendIcon" style={{ cursor: "pointer" }}
-                                onClick={() => appendRow(setAdminRows)}></i></strong>
+                              <strong>Admin Charges {!isEstimateLocked && (
+                                <i className="fa fa-plus ms-2 appendIcon" style={{ cursor: "pointer" }}
+                                  onClick={() => appendRow(setAdminRows)}></i>
+                              )}</strong>
                             </td>
                           </tr>
                           {adminRowsData.map(({ row, calc }) => renderRow(row, calc, setAdminRows, adminDropdown))}
@@ -2530,8 +2572,10 @@ export default function ShippingEstimate() {
                           </tr>
                           <tr className="estimate-section-row">
                             <td colSpan={19}>
-                              <strong>Vessel Handling Charges <i className="fa fa-plus ms-2 appendIcon" style={{ cursor: "pointer" }}
-                                onClick={() => appendRow(setVesselHandlingRows)}></i></strong>
+                              <strong>Vessel Handling Charges {!isEstimateLocked && (
+                                <i className="fa fa-plus ms-2 appendIcon" style={{ cursor: "pointer" }}
+                                  onClick={() => appendRow(setVesselHandlingRows)}></i>
+                              )}</strong>
                             </td>
                           </tr>
                           {vesselHandlingRowsData.map(({ row, calc }) => renderRow(row, calc, setVesselHandlingRows, vesselHandlingDropdown))}
@@ -2553,8 +2597,10 @@ export default function ShippingEstimate() {
                           </tr>
                           <tr className="estimate-section-row">
                             <td colSpan={19}>
-                              <strong>Customs Charges <i className="fa fa-plus ms-2" style={{ cursor: "pointer" }}
-                                onClick={() => appendRow(setCustomsRows)}></i></strong>
+                              <strong>Customs Charges {!isEstimateLocked && (
+                                <i className="fa fa-plus ms-2" style={{ cursor: "pointer" }}
+                                  onClick={() => appendRow(setCustomsRows)}></i>
+                              )}</strong>
                             </td>
                           </tr>
                           {customsRowsData.map(({ row, calc }) => renderRow(row, calc, setCustomsRows, customsDropdown))}
@@ -2593,11 +2639,13 @@ export default function ShippingEstimate() {
                         </tbody>
                       </table>
                     </div>
-                    <div className="text-center mt-3">
-                      <button className="ship_btn" onClick={estimateCalculate}>
-                        Get Quote
-                      </button>
-                    </div>
+                    {!isEstimateLocked && (
+                      <div className="text-center mt-3">
+                        <button className="ship_btn" onClick={estimateCalculate}>
+                          Get Quote
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </section>
               </div>
