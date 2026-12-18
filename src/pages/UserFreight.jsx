@@ -2,6 +2,7 @@ import axios from "axios";
 import { useEffect, useRef, useState } from "react";
 import { AiOutlineUsergroupAdd } from "react-icons/ai";
 import { FiEdit, FiTrash2, FiEye } from "react-icons/fi";
+import { MdDriveFileMoveOutline } from "react-icons/md";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
 import FormControl from "@mui/material/FormControl";
@@ -771,6 +772,37 @@ export default function UserFreight() {
       toast.error(error.response?.data?.message || "Permission denied");
     }
   };
+  const handlemoveOrder = async (item) => {
+    try {
+      const datapost = {
+        staff_id: userid,
+        route_url: "/MoveToOrder",
+        user_type: usertype,
+      };
+      const permission = await axios.post(
+        `${process.env.REACT_APP_BASE_URL}CheckPermission`,
+        datapost
+      );
+      if (permission.data && permission.data.success === true) {
+        axios
+          .post(`${process.env.REACT_APP_BASE_URL}MoveToOrder`, {
+            freight_id: item?.freight_id,
+            client_id: item?.client_ref || item?.client_id,
+          })
+          .then((response) => {
+            toast.success(response.data.message);
+            frightData(currentPage);
+          })
+          .catch((error) => {
+            toast.error(error.response?.data?.message || "Something went wrong");
+          });
+      } else {
+        toast.error("You don't have permission to access this page");
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.message || "You don't have permission to access this page");
+    }
+  };
   const handlefilechange = (e) => {
     setFile1(e.target.files[0]);
   };
@@ -1325,70 +1357,110 @@ export default function UserFreight() {
                                                   </div>
                                                 </div>
                                               </a> */}
+                                              <a
+                                                className="dropdown-item li_icon"
+                                                onClick={() =>
+                                                  requirePermission("/MoveToOrder", () => {
+                                                    handlemoveOrder(item);
+                                                  })
+                                                }
+                                              >
+                                                <div className="">
+                                                  <MdDriveFileMoveOutline
+                                                    className="text-success"
+                                                    style={{
+                                                      color: "rgb(27 34 69)",
+                                                      marginRight: "10px",
+                                                      width: "20px",
+                                                    }}
+                                                  />
+                                                  Inorder
+                                                </div>
+                                              </a>
                                             </div>
                                           </div>
                                         </div>
                                       </div>
                                     </div>
                                   </div>
-                                  <div className="d-flex justify-content-between">
-                                    <div>
-                                      <p
-                                        type="radio"
-                                        className="input_user mb-0"
-                                      />
-                                      <label className="status">
-                                        {item.status == 1 ? (
-                                          <div className="d-flex align-items-center">
-                                            <span className="dot bg-success me-2"></span>
-                                            <p className="text-success mb-0">
-                                              Accepted
-                                            </p>
-                                          </div>
-                                        ) : item.status == 2 ? (
+                                  <div className="d-flex justify-content-between align-items-center">
+                                    <div className="d-flex align-items-center gap-4">
+                                      <div>
+                                        <p
+                                          type="radio"
+                                          className="input_user mb-0"
+                                        />
+                                        <label className="status">
+                                          {item.status == 1 ? (
+                                            <div className="d-flex align-items-center">
+                                              <span className="dot bg-success me-2"></span>
+                                              <p className="text-success mb-0">
+                                                Accepted
+                                              </p>
+                                            </div>
+                                          ) : item.status == 2 ? (
+                                            <div className="d-flex align-items-center">
+                                              <span className="dot bg-danger me-2"></span>
+                                              <p className="text-danger mb-0">
+                                                Declined
+                                              </p>
+                                            </div>
+                                          ) : item.status == 3 ? (
+                                            <div className="d-flex align-items-center">
+                                              <span className="dot bg-secondary me-2"></span>
+                                              <p className="text-secondary mb-0">
+                                                Partial
+                                              </p>
+                                            </div>
+                                          ) : item.status == 4 ? (
+                                            <div className="d-flex align-items-center">
+                                              <span className="dot bg-info me-2"></span>
+                                              <p className="text-info mb-0">
+                                                Estimated
+                                              </p>
+                                            </div>
+                                          ) : item.status == 6 ? (
+                                            <div className="d-flex align-items-center">
+                                              <span className="dot bg-danger me-2"></span>
+                                              <p className="text-danger mb-0">
+                                                Quotation Rejected
+                                              </p>
+                                            </div>
+                                          ) : item.status == 5 ? (
+                                            <div className="d-flex align-items-center">
+                                              <span className="dot bg-success me-2"></span>
+                                              <p className="text-success mb-0">
+                                                Quotation Accepted
+                                              </p>
+                                            </div>
+                                          ) : (
+                                            <div className="d-flex align-items-center">
+                                              <span className="dot bg-dark me-2"></span>
+                                              <p className="text-dark mb-0">
+                                                pending
+                                              </p>
+                                            </div>
+                                          )}
+                                        </label>
+                                      </div>
+                                      <div className="d-flex align-items-center">
+                                        {Number(item.order_status) === 2 ? (
                                           <div className="d-flex align-items-center">
                                             <span className="dot bg-danger me-2"></span>
-                                            <p className="text-danger mb-0">
-                                              Declined
-                                            </p>
+                                            <p className="text-danger mb-0">Order Declined</p>
                                           </div>
-                                        ) : item.status == 3 ? (
-                                          <div className="d-flex align-items-center">
-                                            <span className="dot bg-secondary me-2"></span>
-                                            <p className="text-secondary mb-0">
-                                              Partial
-                                            </p>
-                                          </div>
-                                        ) : item.status == 4 ? (
-                                          <div className="d-flex align-items-center">
-                                            <span className="dot bg-info me-2"></span>
-                                            <p className="text-info mb-0">
-                                              Estimated
-                                            </p>
-                                          </div>
-                                        ) : item.status == 6 ? (
-                                          <div className="d-flex align-items-center">
-                                            <span className="dot bg-danger me-2"></span>
-                                            <p className="text-danger mb-0">
-                                              Quotation Rejected
-                                            </p>
-                                          </div>
-                                        ) : item.status == 5 ? (
+                                        ) : Number(item.order_status) === 1 ? (
                                           <div className="d-flex align-items-center">
                                             <span className="dot bg-success me-2"></span>
-                                            <p className="text-success mb-0">
-                                              Quotation Accepted
-                                            </p>
+                                            <p className="text-success mb-0">Moved to Order</p>
                                           </div>
                                         ) : (
                                           <div className="d-flex align-items-center">
-                                            <span className="dot bg-dark me-2"></span>
-                                            <p className="text-dark mb-0">
-                                              pending
-                                            </p>
+                                            <span className="dot bg-secondary me-2"></span>
+                                            <p className="text-secondary mb-0">Not Yet Moved</p>
                                           </div>
                                         )}
-                                      </label>
+                                      </div>
                                     </div>
                                     <div>
                                       <div>{item?.staff_name}</div>

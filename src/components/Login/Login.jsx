@@ -5,6 +5,20 @@ import { toast } from "react-toastify";
 import { MyContext1 } from "../../Context/MyContext";
 import Img1 from "../../Assests/logotransparent.png";
 import axiosInstance from "../../axiosInstance";
+const findTokenInPayload = (obj) => {
+  if (!obj || typeof obj !== "object") return "";
+  for (const [k, v] of Object.entries(obj)) {
+    if (typeof v === "string" && (/token|jwt/i.test(k) || /^eyJ[A-Za-z0-9_-]+\./.test(v))) {
+      return v.trim();
+    }
+    if (v && typeof v === "object") {
+      const nested = findTokenInPayload(v);
+      if (nested) return nested;
+    }
+  }
+  return "";
+};
+
 export default function Login() {
   const [data, setData] = useState({ email: "", password: "" });
   const [error, setError] = useState({});
@@ -45,9 +59,29 @@ export default function Login() {
         data
       );
       setText(response.data.data.profile);
-      getpermission();
       if (response.status === 200) {
         localStorage.setItem("data123", JSON.stringify(response.data.data));
+        const headerAuth = response.headers?.authorization || response.headers?.Authorization || "";
+        const bearerFromHeader = headerAuth.replace(/^Bearer\s+/i, "").trim();
+        const token =
+          response.data?.token ||
+          response.data?.accessToken ||
+          response.data?.access_token ||
+          response.data?.auth_token ||
+          response.data?.jwt ||
+          response.data?.data?.token ||
+          response.data?.data?.accessToken ||
+          response.data?.data?.access_token ||
+          response.data?.data?.auth_token ||
+          response.data?.data?.jwt ||
+          bearerFromHeader ||
+          findTokenInPayload(response.data);
+        if (token) {
+          localStorage.setItem("token", token);
+        } else {
+          console.warn("admin-login succeeded but no JWT token was found in response:", Object.keys(response.data || {}));
+          toast.warning("Server did not return an auth token on login. Check /api/admin-login.");
+        }
         toast.success(response.data.message);
         setTimeout(() => {
           navigate("/Admin/dashboard");
@@ -59,10 +93,11 @@ export default function Login() {
       toast.error(error.response?.data?.message || "An error occurred");
     }
   };
-  const getpermission = async () => {
+  const getpermission = async (token) => {
     try {
       const response = await axios.get(
-        `${process.env.REACT_APP_BASE_URL}GetAllPermissions`
+        `${process.env.REACT_APP_BASE_URL}GetAllPermissions`,
+        token ? { headers: { Authorization: `Bearer ${token}` } } : undefined
       );
       const data = response.data.data;
       console.log(data);

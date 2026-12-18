@@ -6,6 +6,7 @@ import Select from "react-select";
 import { Modal, Box } from "@mui/material";
 import CustomPagination from "../common/CustomPagination";
 import { FiX } from "react-icons/fi";
+import { useStaffPermissions } from "../../utils/permissions";
 
 const SearchableDropdown = ({ value, options = [], onChange, placeholder }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -119,6 +120,7 @@ const SearchableDropdown = ({ value, options = [], onChange, placeholder }) => {
 
 export default function BillingTable() {
   const navigate = useNavigate();
+  const { requirePermission } = useStaffPermissions();
   const userdata = JSON.parse(localStorage.getItem("data123") || "{}");
   const userid = userdata?.id;
   const usertype = userdata?.user_type;
@@ -135,8 +137,49 @@ export default function BillingTable() {
   const [currentPage, setCurrentPage] = useState(1);
   const [openAdModal, setOpenAdModal] = useState(false);
   const [adDocumentUrl, setAdDocumentUrl] = useState("");
+  const [adPreviewUrl, setAdPreviewUrl] = useState("");
+  const [adDocLoading, setAdDocLoading] = useState(false);
   const [modalTitle, setModalTitle] = useState("AD Document");
   const [hasPermission, setHasPermission] = useState(null);
+
+  const buildDocUrl = (docPath) => {
+    const raw = String(docPath || "").trim();
+    if (!raw) return "";
+    if (/^https?:\/\//i.test(raw)) return raw;
+    const base = String(process.env.REACT_APP_BASE_URLdocument || "").replace(/['"]/g, "").trim().replace(/\/+$/, "");
+    const cleanPath = raw.replace(/^\/+/, "");
+    return base ? `${base}/${cleanPath}` : raw;
+  };
+
+  const openDocumentPreview = async (title, docPath) => {
+    const fullUrl = buildDocUrl(docPath);
+    if (!fullUrl) return;
+    setModalTitle(title);
+    setAdDocumentUrl(fullUrl);
+    if (adPreviewUrl && adPreviewUrl.startsWith("blob:")) {
+      URL.revokeObjectURL(adPreviewUrl);
+    }
+    setAdPreviewUrl("");
+    setOpenAdModal(true);
+    setAdDocLoading(true);
+    try {
+      const resp = await axios.get(fullUrl, { responseType: "blob" });
+      const blobUrl = URL.createObjectURL(resp.data);
+      setAdPreviewUrl(blobUrl);
+    } catch {
+      setAdPreviewUrl(fullUrl);
+    } finally {
+      setAdDocLoading(false);
+    }
+  };
+
+  const closeDocumentPreview = () => {
+    if (adPreviewUrl && adPreviewUrl.startsWith("blob:")) {
+      URL.revokeObjectURL(adPreviewUrl);
+    }
+    setAdPreviewUrl("");
+    setOpenAdModal(false);
+  };
 
   const checkPermission = async () => {
     try {
@@ -237,20 +280,22 @@ export default function BillingTable() {
   };
 
   const handleInvoiceSelection = (item, updatedInvoice, rowKey) => {
-    const invoiceDetails = {
-      invoice_id: item.invoice_id,
-      date: item.created_at,
-      transaction: updatedInvoice.transaction !== undefined ? updatedInvoice.transaction : item.transaction,
-      order_id: item.order_ID,
-      client_id: item.client_id,
-      sage_invoice_id: updatedInvoice.sage_invoice_id !== undefined ? updatedInvoice.sage_invoice_id : item.sage_invoice_id,
-      invoice_amt: item.invoice_amt,
-      due_date: updatedInvoice.due_date !== undefined ? updatedInvoice.due_date : selectedDueDates[rowKey],
-      payment: item.payment,
-      invoice_currency:
-        updatedInvoice.invoice_currency !== undefined ? updatedInvoice.invoice_currency : item.invoice_currency,
-    };
-    sendInvoiceDetails(invoiceDetails);
+    requirePermission("/Admin/edit-invoice-recon", () => {
+      const invoiceDetails = {
+        invoice_id: item.invoice_id,
+        date: item.created_at,
+        transaction: updatedInvoice.transaction !== undefined ? updatedInvoice.transaction : item.transaction,
+        order_id: item.order_ID,
+        client_id: item.client_id,
+        sage_invoice_id: updatedInvoice.sage_invoice_id !== undefined ? updatedInvoice.sage_invoice_id : item.sage_invoice_id,
+        invoice_amt: item.invoice_amt,
+        due_date: updatedInvoice.due_date !== undefined ? updatedInvoice.due_date : selectedDueDates[rowKey],
+        payment: item.payment,
+        invoice_currency:
+          updatedInvoice.invoice_currency !== undefined ? updatedInvoice.invoice_currency : item.invoice_currency,
+      };
+      sendInvoiceDetails(invoiceDetails);
+    });
   };
 
   const sendInvoiceDetails = async (invoiceDetails) => {
@@ -584,11 +629,7 @@ export default function BillingTable() {
                                       className="fi fi-rr-document mx-1"
                                       style={{ cursor: "pointer", fontSize: "1.2rem", color: "#007bff" }}
                                       title="View AD Document"
-                                      onClick={() => {
-                                        setModalTitle("Invoice (AD)");
-                                        setAdDocumentUrl(`${process.env.REACT_APP_BASE_URLdocument}${doc.document}`);
-                                        setOpenAdModal(true);
-                                      }}
+                                      onClick={() => openDocumentPreview("Invoice (AD)", doc.document)}
                                     ></i>
                                   ))
                               ) : (
@@ -658,11 +699,7 @@ export default function BillingTable() {
                                       className="fi fi-rr-document mx-1"
                                       style={{ cursor: "pointer", fontSize: "1.2rem", color: "#007bff" }}
                                       title="View POP Document"
-                                      onClick={() => {
-                                        setModalTitle("Invoice (POP)");
-                                        setAdDocumentUrl(`${process.env.REACT_APP_BASE_URLdocument}${doc.document}`);
-                                        setOpenAdModal(true);
-                                      }}
+                                      onClick={() => openDocumentPreview("Invoice (POP)", doc.document)}
                                     ></i>
                                   ))
                               ) : (
@@ -689,7 +726,7 @@ export default function BillingTable() {
               </div>
             </div>
           </div>
-          <Modal open={openAdModal} onClose={() => setOpenAdModal(false)}>
+          <Modal open={openAdModal} onClose={closeDocumentPreview}>
             <Box
               sx={{
                 position: "absolute",
@@ -705,22 +742,48 @@ export default function BillingTable() {
                 flexDirection: "column",
               }}
             >
-              <div className="d-flex justify-content-between mb-2">
-                <h5>{modalTitle}</h5>
-                <button
-                  onClick={() => setOpenAdModal(false)}
-                  className="btn btn-danger btn-sm"
-                >
-                  Close
-                </button>
+              <div className="d-flex justify-content-between align-items-center mb-2">
+                <h5 className="mb-0">{modalTitle}</h5>
+                <div className="d-flex align-items-center gap-2">
+                  {adDocumentUrl && (
+                    <a
+                      href={adDocumentUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn btn-primary btn-sm"
+                    >
+                      Open in New Tab
+                    </a>
+                  )}
+                  <button
+                    onClick={closeDocumentPreview}
+                    className="btn btn-danger btn-sm"
+                  >
+                    Close
+                  </button>
+                </div>
               </div>
-              <iframe
-                src={adDocumentUrl}
-                width="100%"
-                height="100%"
-                title="AD Document"
-                style={{ border: "none", flexGrow: 1 }}
-              ></iframe>
+              {adDocLoading ? (
+                <div className="d-flex justify-content-center align-items-center flex-grow-1">
+                  <div className="spinner-border text-primary" role="status" />
+                </div>
+              ) : /\.(png|jpe?g|gif|webp|bmp|svg)(\?|#|$)/i.test(adDocumentUrl) ? (
+                <div className="d-flex justify-content-center align-items-center flex-grow-1 overflow-auto">
+                  <img
+                    src={adPreviewUrl || adDocumentUrl}
+                    alt={modalTitle}
+                    style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
+                  />
+                </div>
+              ) : (
+                <iframe
+                  src={adPreviewUrl || adDocumentUrl}
+                  width="100%"
+                  height="100%"
+                  title="AD Document"
+                  style={{ border: "none", flexGrow: 1 }}
+                ></iframe>
+              )}
             </Box>
           </Modal>
 

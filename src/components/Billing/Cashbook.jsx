@@ -7,6 +7,7 @@ import { BsThreeDotsVertical, BsPlus } from "react-icons/bs";
 import { FiTrash2, FiX } from "react-icons/fi";
 import Swal from "sweetalert2";
 import CustomPagination from "../common/CustomPagination";
+import DocumentPreviewModal from "../common/DocumentPreviewModal";
 import { useStaffPermissions } from "../../utils/permissions";
 
 const pageSize = 10;
@@ -983,7 +984,7 @@ export default function Cashbook() {
                                     title="View POP Document"
                                     onClick={() => {
                                       setModalTitle("Invoice (POP)");
-                                      setAdDocumentUrl(`${process.env.REACT_APP_BASE_URLdocument}${doc.document}`);
+                                      setAdDocumentUrl(doc.document);
                                       setOpenAdModal(true);
                                     }}
                                   ></i>
@@ -1131,40 +1132,12 @@ export default function Cashbook() {
             </div>
 
             {/* View Document Modal */}
-            <Modal open={openAdModal} onClose={() => setOpenAdModal(false)}>
-              <Box
-                sx={{
-                  position: "absolute",
-                  top: "50%",
-                  left: "50%",
-                  transform: "translate(-50%, -50%)",
-                  width: "80%",
-                  height: "80vh",
-                  bgcolor: "background.paper",
-                  boxShadow: 24,
-                  p: 2,
-                  display: "flex",
-                  flexDirection: "column",
-                }}
-              >
-                <div className="d-flex justify-content-between mb-2">
-                  <h5>{modalTitle}</h5>
-                  <button
-                    onClick={() => setOpenAdModal(false)}
-                    className="btn btn-danger btn-sm"
-                  >
-                    Close
-                  </button>
-                </div>
-                <iframe
-                  src={adDocumentUrl}
-                  width="100%"
-                  height="100%"
-                  title="Document"
-                  style={{ border: "none", flexGrow: 1 }}
-                ></iframe>
-              </Box>
-            </Modal>
+            <DocumentPreviewModal
+              open={openAdModal}
+              title={modalTitle}
+              docPath={adDocumentUrl}
+              onClose={() => setOpenAdModal(false)}
+            />
 
             {/* Add / Edit Cashbook Modal */}
             <Modal open={openAddEditModal} onClose={() => setOpenAddEditModal(false)}>

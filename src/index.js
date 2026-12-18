@@ -30,6 +30,9 @@ import "bootstrap/dist/js/bootstrap.bundle.min.js";
 
 import { GoogleOAuthProvider } from "@react-oauth/google";
 import ClientIdContext from "./Context/ClientIdContext";
+import { setupGlobalSecurity } from "./utils/security";
+
+setupGlobalSecurity();
 
 const CLIENT_ID =
   "1064963448063-6rh5sssmnnj2qh7ucrpvmjv8ln9ma68a.apps.googleusercontent.com";

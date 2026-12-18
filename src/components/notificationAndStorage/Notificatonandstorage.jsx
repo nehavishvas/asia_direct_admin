@@ -1,12 +1,18 @@
 import axios from "axios";
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { toast } from "react-toastify";
 import CustomPagination from "../common/CustomPagination";
 export default function Notificatonandstorage() {
+  const userdata = JSON.parse(localStorage.getItem("data123") || "{}");
+  const userid = userdata?.id;
+  const usertype = userdata?.user_type;
   const pageSize = 10;
   const [data, setData] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
+  const [loader, setLoader] = useState(false);
+  const [hasPermission, setHasPermission] = useState(null);
   const filteredData = data.filter((item) =>
     (item.freight_number?.toLowerCase() || "").includes(
       searchQuery.toLowerCase()
@@ -16,8 +22,37 @@ export default function Notificatonandstorage() {
   const startIndex = (currentPage - 1) * pageSize;
   const endIndex = startIndex + pageSize;
   const currentdata = filteredData.slice(startIndex, endIndex);
+  const checkPermission = async () => {
+    try {
+      setLoader(true);
+      if (!userid || !usertype) {
+        setHasPermission(false);
+        return;
+      }
+      const response = await axios.post(
+        `${process.env.REACT_APP_BASE_URL}CheckPermission`,
+        {
+          staff_id: userid,
+          route_url: "/GetAllFreightDocs",
+          user_type: usertype,
+        }
+      );
+      if (response.data && response.data.success === true) {
+        setHasPermission(true);
+        await getdata();
+      } else {
+        setHasPermission(false);
+        toast.error(response.data?.message || "You don't have permission to access this page");
+      }
+    } catch (error) {
+      setHasPermission(false);
+      toast.error(error.response?.data?.message || "You don't have permission to access this page");
+    } finally {
+      setLoader(false);
+    }
+  };
   useEffect(() => {
-    getdata();
+    checkPermission();
   }, []);
   const getdata = async () => {
     try {
@@ -33,6 +68,25 @@ export default function Notificatonandstorage() {
     setSearchQuery(e.target.value);
     setCurrentPage(1);
   };
+  if (loader || hasPermission === null) {
+    return (
+      <div className="loader-container">
+        <div className="loader"></div>
+        <p className="loader-text">Loading... Please wait</p>
+      </div>
+    );
+  }
+  if (hasPermission === false) {
+    return (
+      <div className="wpWrapper">
+        <div className="container-fluid">
+          <div className="text-center mt-5">
+            <h3 className="text-danger">You don't have permission to access this page</h3>
+          </div>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="wpWrapper">
       <div className="container-fluid">

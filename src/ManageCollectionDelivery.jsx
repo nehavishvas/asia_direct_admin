@@ -239,6 +239,7 @@ const ManageCollectionDelivery = () => {
     };
 
     const updateStatus = async (freight_id, type, status, supplier_id) => {
+        if (!requirePermission("/edit-collection-delivery")) return;
         try {
             setLoader(true);
             const payload = {

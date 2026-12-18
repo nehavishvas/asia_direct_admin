@@ -1,11 +1,27 @@
 import React, { useEffect, useState } from "react";
-import { Autocomplete, TextField, Box, FormControl } from "@mui/material";
+import { Autocomplete, TextField, Box, FormControl, CircularProgress } from "@mui/material";
 import axios from "axios";
 import { toast } from "react-toastify";
 import { useLocation, useNavigate } from "react-router-dom";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import { FiTrash2 } from "react-icons/fi";
 import { Button, InputLabel, MenuItem, Modal, Select } from "@mui/material";
+import ReactSelect from "react-select";
+
+const parseCountryIds = (val) => {
+  if (Array.isArray(val)) return val.map(Number).filter((n) => !Number.isNaN(n) && n > 0);
+  if (typeof val === "string" && val.trim()) {
+    try {
+      const parsed = JSON.parse(val);
+      if (Array.isArray(parsed)) return parsed.map(Number).filter((n) => !Number.isNaN(n) && n > 0);
+    } catch {}
+    return val
+      .split(",")
+      .map((s) => Number(s.trim()))
+      .filter((n) => !Number.isNaN(n) && n > 0);
+  }
+  return [];
+};
 
 export default function Addshipment() {
   const location = useLocation();
@@ -34,11 +50,14 @@ export default function Addshipment() {
     des_country_id: data123.des_country_id || "",
     load: data123.load || "",
     release_type: data123.release_type || "",
+    is_transhipment: Number(data123.is_transhipment) === 1 ? 1 : 0,
+    transhipment_des_country_ids: parseCountryIds(data123.transhipment_des_country_ids),
   });
 
   const [clearanceOrder, setClearanceOrder] = useState([]);
   const [show1, setShow1] = useState(false);
   const [selectedDocs, setSelectedDocs] = useState([]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const docOptions = [
     { id: "Waybills", label: "Master Bill" },
@@ -100,14 +119,23 @@ export default function Addshipment() {
     getFreightOptions(data);
     getBatchOptions(data);
     GetClearanceOrder(data);
-  }, [data?.des_country_id, data?.origin_country_id]);
+  }, [
+    data?.des_country_id,
+    data?.origin_country_id,
+    data?.freight,
+    data?.is_transhipment,
+    data?.transhipment_des_country_ids,
+  ]);
 
   const getFreightOptions = async (data) => {
     try {
+      const isTrans = Number(data.is_transhipment) === 1 ? 1 : 0;
       const payload = {
         des_country_id: data.des_country_id,
         origin_country_id: data.origin_country_id,
         freight: data.freight,
+        is_transhipment: isTrans,
+        ...(isTrans === 1 ? { transhipment_des_country_ids: data.transhipment_des_country_ids || [] } : {}),
       };
       const response = await axios.post(
         `${process.env.REACT_APP_BASE_URL}AllFreightOrderNumbers`,
@@ -121,10 +149,13 @@ export default function Addshipment() {
 
   const GetClearanceOrder = async (data) => {
     try {
+      const isTrans = Number(data.is_transhipment) === 1 ? 1 : 0;
       const payload = {
         destination: data.des_country_id,
         origin: data.origin_country_id,
         freight: data.freight,
+        is_transhipment: isTrans,
+        ...(isTrans === 1 ? { transhipment_des_country_ids: data.transhipment_des_country_ids || [] } : {}),
       };
       const response = await axios.post(
         `${process.env.REACT_APP_BASE_URL}getClerance`,
@@ -139,10 +170,13 @@ export default function Addshipment() {
 
   const getBatchOptions = async (data) => {
     try {
+      const isTrans = Number(data.is_transhipment) === 1 ? 1 : 0;
       const payload = {
         des_country_id: data.des_country_id,
         origin_country_id: data.origin_country_id,
         freight: data.freight,
+        is_transhipment: isTrans,
+        ...(isTrans === 1 ? { transhipment_des_country_ids: data.transhipment_des_country_ids || [] } : {}),
       };
       const response = await axios.post(
         `${process.env.REACT_APP_BASE_URL}AllBatchNumbers`,
@@ -183,6 +217,7 @@ export default function Addshipment() {
   };
 
   const addShipment = async () => {
+    if (isSubmitting) return;
     const requiredFields = {
       load: "Load",
       carrier: "Carrier",
@@ -220,6 +255,12 @@ export default function Addshipment() {
     formdata.append("details", JSON.stringify(aggregatedArray));
     formdata.append("date_of_dispatch", data.date_of_dispatch);
     formdata.append("documentName", data.documentName);
+    const isTrans = Number(data.is_transhipment) === 1 ? 1 : 0;
+    formdata.append("is_transhipment", isTrans);
+    formdata.append(
+      "transhipment_des_country_ids",
+      JSON.stringify(isTrans === 1 ? data.transhipment_des_country_ids || [] : [])
+    );
     formdata.append("added_by", getLoggedInUserId() || "");
     selectedDocs.forEach((doc) => {
       doc.files.forEach((file) => {
@@ -227,6 +268,7 @@ export default function Addshipment() {
       });
     });
     try {
+      setIsSubmitting(true);
       const response = await axios.post(
         `${process.env.REACT_APP_BASE_URL}AddShipment`,
         formdata
@@ -237,12 +279,16 @@ export default function Addshipment() {
       }
     } catch (error) {
       toast.error(error?.response?.data?.message || "Error adding shipment");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   const handleclickprintdate = async () => {
     const origin_country_id = data.origin_country_id;
     const des_country_id = data.des_country_id;
+    const is_transhipment = Number(data.is_transhipment) === 1 ? 1 : 0;
+    const transhipment_des_country_ids = is_transhipment === 1 ? data.transhipment_des_country_ids || [] : [];
 
     try {
       if (data1.shipment_waybill === "Assign Clearance") {
@@ -254,7 +300,9 @@ export default function Addshipment() {
           type: "3",
           id: selectedOption1.id,
           origin_country_id,
-          des_country_id
+          des_country_id,
+          is_transhipment,
+          ...(is_transhipment === 1 ? { transhipment_des_country_ids } : {}),
         };
         const response = await axios.post(
           `${process.env.REACT_APP_BASE_URL}getAssignShipmentList`,
@@ -280,7 +328,9 @@ export default function Addshipment() {
           type: "1",
           id: selectedOption.order_id,
           origin_country_id,
-          des_country_id
+          des_country_id,
+          is_transhipment,
+          ...(is_transhipment === 1 ? { transhipment_des_country_ids } : {}),
         };
         const response = await axios.post(
           `${process.env.REACT_APP_BASE_URL}getAssignShipmentList`,
@@ -302,7 +352,9 @@ export default function Addshipment() {
           type: "2",
           id: selectedOption.batch_id,
           origin_country_id,
-          des_country_id
+          des_country_id,
+          is_transhipment,
+          ...(is_transhipment === 1 ? { transhipment_des_country_ids } : {}),
         };
         const response = await axios.post(
           `${process.env.REACT_APP_BASE_URL}getAssignShipmentList`,
@@ -565,6 +617,100 @@ export default function Addshipment() {
                     </select>
                   </div>
                 </div>
+                <div className="row mt-2">
+                  <div className="col-12">
+                    <div className="d-flex align-items-center gap-2 mb-2">
+                      <button
+                        type="button"
+                        role="switch"
+                        id="addShipmentTranshipment"
+                        aria-checked={Number(data?.is_transhipment) === 1}
+                        onClick={() => {
+                          setSelectedOption(null);
+                          setData((prev) => {
+                            const nextVal = Number(prev?.is_transhipment) === 1 ? 0 : 1;
+                            return {
+                              ...prev,
+                              is_transhipment: nextVal,
+                              transhipment_des_country_ids: nextVal === 1 ? prev.transhipment_des_country_ids || [] : [],
+                            };
+                          });
+                        }}
+                        style={{
+                          width: "46px",
+                          height: "24px",
+                          borderRadius: "999px",
+                          padding: "2px",
+                          border: "none",
+                          backgroundColor: Number(data?.is_transhipment) === 1 ? "#0d6efd" : "#dc3545",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          justifyContent: Number(data?.is_transhipment) === 1 ? "flex-end" : "flex-start",
+                          cursor: "pointer",
+                          transition: "background-color 0.2s ease",
+                          flexShrink: 0,
+                        }}
+                      >
+                        <span
+                          style={{
+                            width: "20px",
+                            height: "20px",
+                            borderRadius: "50%",
+                            backgroundColor: "#ffffff",
+                            boxShadow: "0 1px 3px rgba(0,0,0,0.3)",
+                            display: "block",
+                          }}
+                        />
+                      </button>
+                      <label
+                        className="ware_label mb-0"
+                        htmlFor="addShipmentTranshipment"
+                        style={{ cursor: "pointer" }}
+                        onClick={() => {
+                          setSelectedOption(null);
+                          setData((prev) => {
+                            const nextVal = Number(prev?.is_transhipment) === 1 ? 0 : 1;
+                            return {
+                              ...prev,
+                              is_transhipment: nextVal,
+                              transhipment_des_country_ids: nextVal === 1 ? prev.transhipment_des_country_ids || [] : [],
+                            };
+                          });
+                        }}
+                      >
+                        Transhipment{" "}
+                        <span
+                          style={{
+                            color: Number(data?.is_transhipment) === 1 ? "#0d6efd" : "#dc3545",
+                            fontWeight: 700,
+                          }}
+                        >
+                          ({Number(data?.is_transhipment) === 1 ? "ON" : "OFF"})
+                        </span>
+                      </label>
+                    </div>
+                    {Number(data?.is_transhipment) === 1 && (
+                      <div className="mb-3">
+                        <label className="ware_label">Transhipment Destination Countries</label>
+                        <ReactSelect
+                          isMulti
+                          options={countries.map((c) => ({ value: Number(c.id), label: c.name }))}
+                          value={countries
+                            .filter((c) => (data?.transhipment_des_country_ids || []).includes(Number(c.id)))
+                            .map((c) => ({ value: Number(c.id), label: c.name }))}
+                          onChange={(selected) => {
+                            setSelectedOption(null);
+                            setData((prev) => ({
+                              ...prev,
+                              transhipment_des_country_ids: (selected || []).map((opt) => Number(opt.value)),
+                            }));
+                          }}
+                          placeholder="Select additional destination countries (or leave empty for all)..."
+                        />
+                      </div>
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
             <div className="col-lg-4">
@@ -721,9 +867,8 @@ export default function Addshipment() {
                         }
                         getOptionLabel={(option) =>
                           data1.shipment_waybill === "freight"
-                            ? `${option.freight_number || "N/A"} / ${option.order_number || "N/A"
-                            }`
-                            : option.batch_number
+                            ? `${option.freight_number || "N/A"} / ${option.order_number || "N/A"}${option.destination_country_name ? ` (${option.destination_country_name})` : ""}`
+                            : `${option.batch_number || ""}${option.destination_country_name ? ` (${option.destination_country_name})` : ""}`
                         }
                         value={selectedOption}
                         onChange={handleOptionChange}
@@ -745,9 +890,10 @@ export default function Addshipment() {
                         <Box sx={{ width: 280 }}>
                           <Autocomplete
                             options={clearanceOrder || []}
-                            getOptionLabel={(option) =>
-                              `${option.clearance_number}`
-                            }
+                            getOptionLabel={(option) => {
+                              const destName = option.destination_country_name || option.port_of_exit_name;
+                              return `${option.clearance_number || ""}${destName ? ` (${destName})` : ""}`;
+                            }}
                             value={selectedOption1}
                             onChange={(event, newValue) => setSelectedOption1(newValue)}
                             renderInput={(params) => (
@@ -860,10 +1006,17 @@ export default function Addshipment() {
               </tbody>
             </table>
             <button
-              className="mt-4 btn btn-secondary w-50"
+              className="mt-4 btn btn-secondary w-50 d-inline-flex align-items-center justify-content-center gap-2"
               onClick={addShipment}
+              disabled={isSubmitting}
+              style={{
+                color: "#fff",
+                opacity: isSubmitting ? 0.8 : 1,
+                cursor: isSubmitting ? "not-allowed" : "pointer",
+              }}
             >
-              Save Shipment
+              {isSubmitting && <CircularProgress size={18} sx={{ color: "#fff" }} />}
+              {isSubmitting ? "Saving Shipment..." : "Save Shipment"}
             </button>
           </div>
         </div>

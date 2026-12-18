@@ -5,6 +5,7 @@ import "react-toastify/dist/ReactToastify.css";
 import {
   Box,
   Button,
+  CircularProgress,
   FormControl,
   InputLabel,
   MenuItem,
@@ -20,6 +21,22 @@ import CancelIcon from '@mui/icons-material/Cancel';
 import Swal from "sweetalert2";
 import CustomPagination from "../common/CustomPagination";
 import { useStaffPermissions } from "../../utils/permissions";
+import ReactSelect from "react-select";
+
+const parseCountryIds = (val) => {
+  if (Array.isArray(val)) return val.map(Number).filter((n) => !Number.isNaN(n) && n > 0);
+  if (typeof val === "string" && val.trim()) {
+    try {
+      const parsed = JSON.parse(val);
+      if (Array.isArray(parsed)) return parsed.map(Number).filter((n) => !Number.isNaN(n) && n > 0);
+    } catch {}
+    return val
+      .split(",")
+      .map((s) => Number(s.trim()))
+      .filter((n) => !Number.isNaN(n) && n > 0);
+  }
+  return [];
+};
 
 const pageSize = 10;
 
@@ -84,6 +101,7 @@ export default function MAnageshipments() {
   const [exportStartDate, setExportStartDate] = useState(getDate30DaysAgo());
   const [exportEndDate, setExportEndDate] = useState(getTodayDateString());
   const [exportLoader, setExportLoader] = useState(false);
+  const [updateLoader, setUpdateLoader] = useState(false);
   const [date, setDate] = useState("");
   const [comment, setComment] = useState("");
   const [show1, setShow1] = useState(false);
@@ -376,6 +394,12 @@ export default function MAnageshipments() {
         if (fromList?.added_by_name && !shipmentData.added_by_name) {
           shipmentData.added_by_name = fromList.added_by_name;
         }
+        shipmentData.is_transhipment = Number(shipmentData.is_transhipment) === 1 ? 1 : 0;
+        const idsFromStr = parseCountryIds(shipmentData.transhipment_des_country_ids);
+        const idsFromArr = Array.isArray(shipmentData.transhipment_des_countries)
+          ? shipmentData.transhipment_des_countries.map((c) => Number(c.id)).filter((n) => !Number.isNaN(n) && n > 0)
+          : [];
+        shipmentData.transhipment_des_country_ids = idsFromStr.length > 0 ? idsFromStr : idsFromArr;
         setInputdata(shipmentData);
         setTindexdata(response.data.details);
         setTindexdClearance(response.data.clearance);
@@ -408,6 +432,8 @@ export default function MAnageshipments() {
     ...tindexdClearance.map((i) => ({ ...i, type: "clearance" })),
   ];
   const apiupdatepost = async () => {
+    if (updateLoader) return;
+    setUpdateLoader(true);
     try {
       const datapost = {
         staff_id: userid,
@@ -443,6 +469,12 @@ export default function MAnageshipments() {
         // formdata.append("clearance", JSON.stringify(tindexdClearance));
         formdata.append("des_country_id", inputdata.des_country_id);
         formdata.append("origin_country_id", inputdata.origin_country_id);
+        const isTrans = Number(inputdata.is_transhipment) === 1 ? 1 : 0;
+        formdata.append("is_transhipment", isTrans);
+        formdata.append(
+          "transhipment_des_country_ids",
+          JSON.stringify(isTrans === 1 ? inputdata.transhipment_des_country_ids || [] : [])
+        );
         formdata.append("documentName", inputdata.documentName);
         const currentActiveUserId = getLoggedInUser().id || userid || "";
         formdata.append("added_by", currentActiveUserId);
@@ -453,7 +485,7 @@ export default function MAnageshipments() {
             console.log("File:", file.name, "| Size:", file.size, "bytes");
           });
         });
-        axios
+        await axios
           .post(`${process.env.REACT_APP_BASE_URL}UpdateShipment`, formdata)
           .then((response) => {
             try {
@@ -485,6 +517,8 @@ export default function MAnageshipments() {
       } else {
         toast.error("Something went wrong while checking permission.");
       }
+    } finally {
+      setUpdateLoader(false);
     }
   };
   const deletewarehouse = async (id) => {
@@ -535,7 +569,11 @@ export default function MAnageshipments() {
     }
   };
   useEffect(() => {
-    if (inputdata.des_country_id && inputdata.origin_country_id) {
+    if (
+      inputdata.origin_country_id &&
+      inputdata.freight &&
+      (inputdata.des_country_id || Number(inputdata.is_transhipment) === 1)
+    ) {
       const timer = setTimeout(() => {
         getbatch(inputdata);
         getorderid(inputdata);
@@ -543,44 +581,68 @@ export default function MAnageshipments() {
       }, 1000);
       return () => clearTimeout(timer);
     }
-  }, [inputdata.des_country_id, inputdata.origin_country_id]);
+  }, [
+    inputdata.des_country_id,
+    inputdata.origin_country_id,
+    inputdata.freight,
+    inputdata.is_transhipment,
+    inputdata.transhipment_des_country_ids,
+  ]);
   const getbatch = (inputdata) => {
+    const isTrans = Number(inputdata.is_transhipment) === 1 ? 1 : 0;
     const payload = {
       des_country_id: inputdata.des_country_id,
       origin_country_id: inputdata.origin_country_id,
       freight: inputdata.freight,
+      is_transhipment: isTrans,
+      ...(isTrans === 1 ? { transhipment_des_country_ids: inputdata.transhipment_des_country_ids || [] } : {}),
     };
     axios
       .post(`${process.env.REACT_APP_BASE_URL}AllBatchNumbers`, payload)
       .then((response) => {
-        console.log(response.data.data);
-        setOptions(response.data.data);
+        setOptions(response.data?.data || []);
+      })
+      .catch((error) => {
+        console.error("Error fetching batches:", error?.response?.data || error.message);
+        setOptions([]);
       });
   };
   const getorderid = (inputdata) => {
+    const isTrans = Number(inputdata.is_transhipment) === 1 ? 1 : 0;
     const pauyload = {
       des_country_id: inputdata.des_country_id,
       origin_country_id: inputdata.origin_country_id,
       freight: inputdata.freight,
+      is_transhipment: isTrans,
+      ...(isTrans === 1 ? { transhipment_des_country_ids: inputdata.transhipment_des_country_ids || [] } : {}),
     };
     axios
       .post(`${process.env.REACT_APP_BASE_URL}AllFreightOrderNumbers`, pauyload)
       .then((response) => {
-        console.log(response.data.data);
-        setFreight1(response.data.data);
+        setFreight1(response.data?.data || []);
+      })
+      .catch((error) => {
+        console.error("Error fetching freight orders:", error?.response?.data || error.message);
+        setFreight1([]);
       });
   };
   const getClearanceOrer = (inputdata) => {
+    const isTrans = Number(inputdata.is_transhipment) === 1 ? 1 : 0;
     const pauyload = {
       destination: inputdata.des_country_id,
       origin: inputdata.origin_country_id,
       freight: inputdata.freight,
+      is_transhipment: isTrans,
+      ...(isTrans === 1 ? { transhipment_des_country_ids: inputdata.transhipment_des_country_ids || [] } : {}),
     };
     axios
       .post(`${process.env.REACT_APP_BASE_URL}getClerance`, pauyload)
       .then((response) => {
-        console.log(response.data.data);
-        setData1222(response.data.data);
+        setData1222(response.data?.data || []);
+      })
+      .catch((error) => {
+        console.error("Error fetching clearance orders:", error?.response?.data || error.message);
+        setData1222([]);
       });
   };
   const handleclicknaciv = (id) => {
@@ -619,10 +681,13 @@ export default function MAnageshipments() {
         toast.error("Please select assign shipment type");
         return;
       }
+      const isTrans = Number(inputdata.is_transhipment) === 1 ? 1 : 0;
       let payload = {
         type: data1.assign_shipment,
         origin_country_id: inputdata.origin_country_id,
         des_country_id: inputdata.des_country_id,
+        is_transhipment: isTrans,
+        ...(isTrans === 1 ? { transhipment_des_country_ids: inputdata.transhipment_des_country_ids || [] } : {}),
       };
       if (data1.assign_shipment === "1" || data1.assign_shipment === "2") {
         if (!data1.assign_shipment_id) {
@@ -899,6 +964,11 @@ export default function MAnageshipments() {
                                       "en-GB",
                                     )}
                                   </p>
+                                  {Number(item.is_transhipment) === 1 && item.transhipment_des_country_names && (
+                                    <p className="mb-0 text-primary" style={{ fontSize: "11px" }}>
+                                      Transhipment: {item.transhipment_des_country_names}
+                                    </p>
+                                  )}
                                 </div>
                               </div>
                             </td>
@@ -1376,6 +1446,107 @@ export default function MAnageshipments() {
                     className="mb-3 border ps-2 py-2 rounded w-100"
                   />
                 </div>
+                <div className="col-6" />
+                <div className="col-3 d-flex align-items-center pt-3">
+                  <div className="d-flex align-items-center gap-2">
+                    <button
+                      type="button"
+                      role="switch"
+                      id="editShipmentTranshipment"
+                      aria-checked={Number(inputdata?.is_transhipment) === 1}
+                      onClick={() => {
+                        const nextVal = Number(inputdata?.is_transhipment) === 1 ? 0 : 1;
+                        setData1((prev) => ({
+                          ...prev,
+                          assign_shipment_id: "",
+                          clearance_id: "",
+                        }));
+                        setInputdata((prev) => ({
+                          ...prev,
+                          is_transhipment: nextVal,
+                          transhipment_des_country_ids: nextVal === 1 ? prev.transhipment_des_country_ids || [] : [],
+                        }));
+                      }}
+                      style={{
+                        width: "46px",
+                        height: "24px",
+                        borderRadius: "999px",
+                        padding: "2px",
+                        border: "none",
+                        backgroundColor: Number(inputdata?.is_transhipment) === 1 ? "#0d6efd" : "#dc3545",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: Number(inputdata?.is_transhipment) === 1 ? "flex-end" : "flex-start",
+                        cursor: "pointer",
+                        transition: "background-color 0.2s ease",
+                        flexShrink: 0,
+                      }}
+                    >
+                      <span
+                        style={{
+                          width: "20px",
+                          height: "20px",
+                          borderRadius: "50%",
+                          backgroundColor: "#ffffff",
+                          boxShadow: "0 1px 3px rgba(0,0,0,0.3)",
+                          display: "block",
+                        }}
+                      />
+                    </button>
+                    <label
+                      className="ware_label mb-0"
+                      htmlFor="editShipmentTranshipment"
+                      style={{ cursor: "pointer" }}
+                      onClick={() => {
+                        const nextVal = Number(inputdata?.is_transhipment) === 1 ? 0 : 1;
+                        setData1((prev) => ({
+                          ...prev,
+                          assign_shipment_id: "",
+                          clearance_id: "",
+                        }));
+                        setInputdata((prev) => ({
+                          ...prev,
+                          is_transhipment: nextVal,
+                          transhipment_des_country_ids: nextVal === 1 ? prev.transhipment_des_country_ids || [] : [],
+                        }));
+                      }}
+                    >
+                      Transhipment{" "}
+                      <span
+                        style={{
+                          color: Number(inputdata?.is_transhipment) === 1 ? "#0d6efd" : "#dc3545",
+                          fontWeight: 700,
+                        }}
+                      >
+                        ({Number(inputdata?.is_transhipment) === 1 ? "ON" : "OFF"})
+                      </span>
+                    </label>
+                  </div>
+                </div>
+                {Number(inputdata?.is_transhipment) === 1 && (
+                  <div className="col-12 mb-3">
+                    <label className="ware_label">Transhipment Destination Countries</label>
+                    <ReactSelect
+                      isMulti
+                      options={countries.map((c) => ({ value: Number(c.id), label: c.name }))}
+                      value={countries
+                        .filter((c) => (inputdata?.transhipment_des_country_ids || []).includes(Number(c.id)))
+                        .map((c) => ({ value: Number(c.id), label: c.name }))}
+                      onChange={(selected) => {
+                        setData1((prev) => ({
+                          ...prev,
+                          assign_shipment_id: "",
+                          clearance_id: "",
+                        }));
+                        setInputdata((prev) => ({
+                          ...prev,
+                          transhipment_des_country_ids: (selected || []).map((opt) => Number(opt.value)),
+                        }));
+                      }}
+                      placeholder="Select additional destination countries (or leave empty for all)..."
+                    />
+                  </div>
+                )}
               </div>
               <div className="row">
                 <div className="col-3">
@@ -1524,7 +1695,7 @@ export default function MAnageshipments() {
                     })}
                   </select>
                 </div>
-                <div className="row mb-3 mt-4">
+              <div className="row mb-3 mt-4">
                   <div className="col-9 mt-3">
                     <h4 className="freight_hd">Document Section</h4>
                     <span class="line"></span>
@@ -1652,6 +1823,7 @@ export default function MAnageshipments() {
                                 <option key={index} value={item.order_id}>
                                   {item.freight_number} /{" "}
                                   {item.order_number}
+                                  {item.destination_country_name ? ` (${item.destination_country_name})` : ""}
                                 </option>
                               </>
                             );
@@ -1676,6 +1848,7 @@ export default function MAnageshipments() {
                                 <>
                                   <option key={index} value={item.batch_id}>
                                     {item.batch_number}
+                                    {item.destination_country_name ? ` (${item.destination_country_name})` : ""}
                                   </option>
                                 </>
                               );
@@ -1703,6 +1876,9 @@ export default function MAnageshipments() {
                                 <>
                                   <option key={index} value={item.id}>
                                     {item.clearance_number}
+                                    {(item.destination_country_name || item.port_of_exit_name)
+                                      ? ` (${item.destination_country_name || item.port_of_exit_name})`
+                                      : ""}
                                   </option>
                                 </>
                               );
@@ -1805,8 +1981,22 @@ export default function MAnageshipments() {
                     Update Warehouse
                   </Button>
                 ) : (
-                  <Button variant="contained" onClick={apiupdatepost}>
-                    Update Warehouse
+                  <Button
+                    variant="contained"
+                    onClick={apiupdatepost}
+                    disabled={updateLoader}
+                    sx={{
+                      color: "#fff",
+                      "&.Mui-disabled": {
+                        color: "#fff",
+                        opacity: 0.8,
+                      },
+                    }}
+                    startIcon={
+                      updateLoader ? <CircularProgress size={18} sx={{ color: "#fff" }} /> : null
+                    }
+                  >
+                    {updateLoader ? "Updating..." : "Update Warehouse"}
                   </Button>
                 )}
               </div>

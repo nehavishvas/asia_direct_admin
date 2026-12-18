@@ -1,64 +1,76 @@
 import React, { useState, useEffect, useRef } from 'react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import { useAiChat } from '../../hooks/useAiChat';
-import { FaRobot, FaArrowUp, FaTimes, FaPlus } from 'react-icons/fa';
+import { FaRobot, FaArrowUp, FaStop, FaTimes, FaExpandAlt, FaCompressAlt, FaCopy, FaCheck } from 'react-icons/fa';
 import './AiChatWidget.css';
 
-// Safe markdown formatter helper
-function renderMarkdown(text) {
-  if (!text) return '';
-  let html = text;
-  
-  // Basic HTML escape to prevent XSS
-  html = html
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
-
-  // Bold **text**
-  html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-  
-  // Inline code `code`
-  html = html.replace(/`(.*?)`/g, '<code>$1</code>');
-  
-  // Simple list formatting and paragraph formatting
-  const lines = html.split('\n');
-  let inList = false;
-  const processedLines = lines.map(line => {
-    const trimmed = line.trim();
-    if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
-      const content = trimmed.substring(2);
-      if (!inList) {
-        inList = true;
-        return '<ul><li>' + content + '</li>';
-      }
-      return '<li>' + content + '</li>';
-    } else {
-      let result = '';
-      if (inList) {
-        inList = false;
-        result += '</ul>';
-      }
-      if (trimmed === '') {
-        return result;
-      }
-      return result + '<p>' + line + '</p>';
-    }
-  });
-  
-  if (inList) {
-    processedLines.push('</ul>');
-  }
-  
-  return processedLines.join('');
-}
+const markdownComponents = {
+  table: ({ node, ...props }) => (
+    <div
+      className="ai-table-wrap"
+      style={{
+        overflowX: 'auto',
+        maxWidth: '100%',
+        margin: '10px 0',
+        borderRadius: '8px',
+        border: '1px solid #263160',
+      }}
+    >
+      <table
+        style={{
+          borderCollapse: 'collapse',
+          width: 'max-content',
+          minWidth: '100%',
+          fontSize: '12.5px',
+          backgroundColor: '#0e1430',
+        }}
+        {...props}
+      />
+    </div>
+  ),
+  thead: ({ node, ...props }) => (
+    <thead style={{ backgroundColor: '#1b2245' }} {...props} />
+  ),
+  th: ({ node, ...props }) => (
+    <th
+      style={{
+        borderBottom: '1px solid #2d3766',
+        borderRight: '1px solid #263160',
+        padding: '8px 12px',
+        backgroundColor: '#1b2245',
+        color: '#ffffff',
+        fontWeight: 600,
+        textAlign: 'left',
+        whiteSpace: 'nowrap',
+      }}
+      {...props}
+    />
+  ),
+  td: ({ node, ...props }) => (
+    <td
+      style={{
+        borderBottom: '1px solid #1f2852',
+        borderRight: '1px solid #1f2852',
+        padding: '8px 12px',
+        color: '#e5e7eb',
+        textAlign: 'left',
+        whiteSpace: 'nowrap',
+        wordBreak: 'normal',
+      }}
+      {...props}
+    />
+  ),
+};
 
 // Custom structure renderer for freight, orders, invoices data
 function renderRichCards(data) {
   if (!data) return null;
   
   // Freight details card
-  if (data.freight && typeof data.freight === 'object' && Object.keys(data.freight).length > 0) {
-    const frt = data.freight;
+  const freightEntity = data.freight || data.freightOrder;
+  if (freightEntity && typeof freightEntity === 'object' && Object.keys(freightEntity).length > 0) {
+    const frt = freightEntity;
     return (
       <div className="ai-card-attachment">
         <div className="ai-card-header">
@@ -87,9 +99,14 @@ function renderRichCards(data) {
     );
   }
 
-  // Orders details cards
-  if (data.orders && Array.isArray(data.orders) && data.orders.length > 0) {
-    return data.orders.map((ord, idx) => (
+  // Orders details cards (supports singular `order` or array `orders`)
+  const ordersList = Array.isArray(data.orders)
+    ? data.orders
+    : data.order && typeof data.order === 'object'
+      ? [data.order]
+      : [];
+  if (ordersList.length > 0) {
+    return ordersList.map((ord, idx) => (
       <div className="ai-card-attachment" key={idx}>
         <div className="ai-card-header">
           <span>Order Details</span>
@@ -104,9 +121,31 @@ function renderRichCards(data) {
     ));
   }
 
-  // Invoices details cards
-  if (data.invoices && Array.isArray(data.invoices) && data.invoices.length > 0) {
-    return data.invoices.map((inv, idx) => (
+  // Warehouse details card
+  if (data.warehouse && typeof data.warehouse === 'object' && Object.keys(data.warehouse).length > 0) {
+    const wh = data.warehouse;
+    return (
+      <div className="ai-card-attachment">
+        <div className="ai-card-header">
+          <span>Warehouse Details</span>
+          <span>{wh.warehouse_number || wh.order_number || wh.id || ''}</span>
+        </div>
+        <div className="ai-card-body">
+          {wh.warehouse_name && <div className="ai-card-row"><span className="ai-card-label">Warehouse:</span><span className="ai-card-value">{wh.warehouse_name}</span></div>}
+          {wh.status && <div className="ai-card-row"><span className="ai-card-label">Status:</span><span className="ai-card-value">{wh.status}</span></div>}
+        </div>
+      </div>
+    );
+  }
+
+  // Invoices details cards (supports singular `invoice` or array `invoices`)
+  const invoicesList = Array.isArray(data.invoices)
+    ? data.invoices
+    : data.invoice && typeof data.invoice === 'object'
+      ? [data.invoice]
+      : [];
+  if (invoicesList.length > 0) {
+    return invoicesList.map((inv, idx) => (
       <div className="ai-card-attachment" key={idx}>
         <div className="ai-card-header">
           <span>Invoice Details</span>
@@ -126,6 +165,8 @@ function renderRichCards(data) {
 
 export default function AiChatWidget() {
   const [open, setOpen] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [copiedIdx, setCopiedIdx] = useState(null);
   const [input, setInput] = useState('');
   const [showShortcutsMenu, setShowShortcutsMenu] = useState(false);
   
@@ -156,7 +197,7 @@ export default function AiChatWidget() {
     return () => window.removeEventListener('storage', checkUser);
   }, []);
 
-  const { user, topics, messages, loading, booting, send, newChat } = useAiChat({
+  const { user, topics, messages, loading, statusText, aiStatus, booting, send, stop, newChat } = useAiChat({
     userId,
   });
 
@@ -277,7 +318,7 @@ export default function AiChatWidget() {
   const remainingShortcuts = topics.length > 4 ? topics.length - 4 : 0;
 
   return (
-    <div className="ai-panel">
+    <div className={`ai-panel ${expanded ? 'expanded' : ''}`}>
       {/* Header */}
       <header>
         <div className="ai-header-left">
@@ -286,12 +327,25 @@ export default function AiChatWidget() {
           </div>
           <div className="ai-title-group">
             <strong>Workspace AI</strong>
-            <span className="ai-status">Online · AI ready</span>
+            <span className="ai-status">
+              {aiStatus?.claude?.available
+                ? 'Online · Claude AI ready'
+                : 'Online · AI ready'}
+            </span>
           </div>
         </div>
         <div className="ai-header-right">
           <button type="button" className="ai-btn-new-chat" onClick={newChat}>
             New chat
+          </button>
+          <button
+            type="button"
+            className="ai-btn-close"
+            onClick={() => setExpanded((v) => !v)}
+            title={expanded ? 'Compact view' : 'Expand view'}
+            aria-label={expanded ? 'Compact view' : 'Expand view'}
+          >
+            {expanded ? <FaCompressAlt size={13} /> : <FaExpandAlt size={13} />}
           </button>
           <button type="button" className="ai-btn-close" onClick={() => setOpen(false)} aria-label="Close Chat">
             <FaTimes />
@@ -364,18 +418,65 @@ export default function AiChatWidget() {
           </div>
         )}
 
-        {!booting && messages.map((m, i) => (
-          <div key={i} className={`ai-bubble-row ${m.role}`}>
+        {!booting && messages
+          .filter((m) => m.streaming || (m.content && m.content.trim()) || m.data)
+          .map((m, i) => (
+          <div key={m.id || i} className={`ai-bubble-row ${m.role}`}>
             <div className="ai-bubble">
-              <div dangerouslySetInnerHTML={{ __html: renderMarkdown(m.content) }} />
+              {m.role === 'assistant' && (
+                <div className="ai-assistant-meta">
+                  <span className="ai-assistant-badge">
+                    <FaRobot size={12} /> Workspace AI
+                  </span>
+                  {!m.streaming && m.content && (
+                    <button
+                      type="button"
+                      className="ai-copy-btn"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(m.content);
+                        setCopiedIdx(i);
+                        setTimeout(() => setCopiedIdx(null), 1500);
+                      }}
+                    >
+                      {copiedIdx === i ? <><FaCheck size={10} /> Copied</> : <><FaCopy size={10} /> Copy</>}
+                    </button>
+                  )}
+                </div>
+              )}
+              {m.streaming && !m.content ? (
+                <div>
+                  {statusText ? (
+                    <div style={{ fontSize: '12.5px', color: '#93c5fd', marginBottom: '6px' }}>
+                      {statusText}
+                    </div>
+                  ) : null}
+                  <div className="ai-loading-dots">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
+                    {m.content || ''}
+                  </ReactMarkdown>
+                  {m.streaming && <span className="ai-stream-cursor" />}
+                </>
+              )}
               {m.data && renderRichCards(m.data)}
             </div>
           </div>
         ))}
 
-        {loading && (
+        {loading && !messages.some((m) => m.streaming) && (
           <div className="ai-bubble-row assistant">
             <div className="ai-bubble">
+              {statusText ? (
+                <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '6px' }}>
+                  {statusText}
+                </div>
+              ) : null}
               <div className="ai-loading-dots">
                 <span></span>
                 <span></span>
@@ -441,15 +542,27 @@ export default function AiChatWidget() {
             </button>
             <div className="ai-send-group">
               <span className="ai-brand-text">Workspace AI</span>
-              <button
-                type="button"
-                className="ai-btn-send"
-                onClick={handleSend}
-                disabled={loading || !input.trim()}
-                aria-label="Send message"
-              >
-                <FaArrowUp />
-              </button>
+              {loading ? (
+                <button
+                  type="button"
+                  className="ai-btn-send"
+                  onClick={stop}
+                  title="Stop generating"
+                  aria-label="Stop generating"
+                >
+                  <FaStop size={12} />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="ai-btn-send"
+                  onClick={handleSend}
+                  disabled={!input.trim()}
+                  aria-label="Send message"
+                >
+                  <FaArrowUp />
+                </button>
+              )}
             </div>
           </div>
         </div>

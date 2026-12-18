@@ -28,9 +28,13 @@ export default function Clearencedetails() {
   console.log(getdatallestimate);
 
   const handleclicknav = () => {
+    if (location?.state?.from) {
+      navigate(location.state.from, { state: location.state.fromState });
+      return;
+    }
     location?.state?.data1 === "update"
       ? navigate("/Admin/calculation-order")
-      : navigate("/Admin/custom-clearance-order")
+      : navigate("/Admin/custom-clearance-order");
   };
   const getdatainthispage = () => {
     axios

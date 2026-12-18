@@ -50,6 +50,113 @@ const SECTION_MENUS = {
   ],
 };
 
+const CRUD_ORDER = ["View", "Add", "Edit", "Delete"];
+
+const VIEW_EXACT_NAMES = new Set([
+  "view dashboard",
+  "view client kpi module",
+  "quotes",
+  "invoices",
+  "supplier invoice",
+  "company address",
+  "order clearance",
+  "manage warehouse",
+  "manage customer",
+  "manage staff",
+  "manage supplier",
+  "warehouse (facilities)",
+  "customs clearing agent",
+  "freight forwarder",
+  "groupage handler",
+  "road transporter",
+  "supplier companies",
+  "collection & delivery",
+  "supplier warehouse order",
+  "manage uplaod excel",
+  "manage country of origin",
+  "manage user queries",
+  "manage notifications",
+  "manage files & storage",
+  "manage links",
+  "manage terms and conditions",
+  "manage privacy policy",
+]);
+
+const classifyRoutesForRow = (routes = [], isReportRow = false) => {
+  const crudMap = { View: null, Add: null, Edit: null, Delete: null };
+  const extraTabs = [];
+
+  if (isReportRow) {
+    return {
+      crudItems: [],
+      tabItems: routes.map((route) => ({
+        route,
+        label: `Tab: ${String(route?.name || route?.route_url || "").trim()}`,
+      })),
+    };
+  }
+
+  routes.forEach((route) => {
+    const rawName = String(route?.name || "").trim();
+    const lowerName = rawName.toLowerCase();
+    const lowerUrl = String(route?.route_url || "").trim().toLowerCase();
+
+    let bucket = null;
+
+    if (
+      (lowerName.startsWith("add ") || lowerUrl === "/createbatch" || lowerUrl === "/createcustomtask") &&
+      !crudMap.Add
+    ) {
+      bucket = "Add";
+    } else if (
+      (lowerName.startsWith("delete ") || lowerName.endsWith(" delete")) &&
+      !crudMap.Delete
+    ) {
+      bucket = "Delete";
+    } else if (
+      (lowerName.startsWith("edit ") ||
+        lowerName.startsWith("update ") ||
+        lowerName.includes(" edit ") ||
+        lowerName.endsWith(" update")) &&
+      !lowerName.includes("tracking order") &&
+      !lowerName.includes("delivery") &&
+      !crudMap.Edit
+    ) {
+      bucket = "Edit";
+    } else if (
+      (VIEW_EXACT_NAMES.has(lowerName) ||
+        lowerName.endsWith(" list") ||
+        lowerName.startsWith("get ")) &&
+      !crudMap.View
+    ) {
+      bucket = "View";
+    }
+
+    if (bucket) {
+      crudMap[bucket] = { route, label: bucket };
+    } else {
+      extraTabs.push({
+        route,
+        label: `Tab: ${rawName || route?.route_url}`,
+      });
+    }
+  });
+
+  // Fallback: if a row had e.g. "View Quote" and no main View was matched, keep explicit "View" in View slot
+  if (!crudMap.View) {
+    const viewTabIdx = extraTabs.findIndex((item) =>
+      String(item.route?.name || "").trim().toLowerCase().startsWith("view ")
+    );
+    if (viewTabIdx !== -1) {
+      const [picked] = extraTabs.splice(viewTabIdx, 1);
+      crudMap.View = { route: picked.route, label: "View" };
+    }
+  }
+
+  const crudItems = CRUD_ORDER.map((k) => crudMap[k]).filter(Boolean);
+  return { crudItems, tabItems: extraTabs };
+};
+
 const getMenuRouteIds = (menu) => {
   if (Array.isArray(menu?.sub_menus) && menu.sub_menus.length > 0) {
     return menu.sub_menus.flatMap((sub) =>
@@ -81,8 +188,6 @@ const extractCheckedRouteIds = (menus = []) => {
 const UserPermission = ({ staffId }) => {
   const [rawMenus, setRawMenus] = useState([]);
   const [selectedIds, setSelectedIds] = useState([]);
-  const [expandedSections, setExpandedSections] = useState({});
-  const [expandedGroups, setExpandedGroups] = useState({});
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const navigate = useNavigate();
@@ -138,20 +243,6 @@ const UserPermission = ({ staffId }) => {
     return sections;
   }, [rawMenus]);
 
-  const toggleSectionExpand = (sectionName) => {
-    setExpandedSections((prev) => ({
-      ...prev,
-      [sectionName]: !prev[sectionName],
-    }));
-  };
-
-  const toggleGroupExpand = (key) => {
-    setExpandedGroups((prev) => ({
-      ...prev,
-      [key]: !prev[key],
-    }));
-  };
-
   const toggleSingle = (routeId) => {
     const idStr = String(routeId);
     setSelectedIds((prev) =>
@@ -200,16 +291,72 @@ const UserPermission = ({ staffId }) => {
     navigate("/Admin/manage-staff");
   };
 
+  const renderPermissionPill = ({ route, label }) => {
+    const idStr = String(route.id);
+    const isChecked = selectedIds.includes(idStr);
+    return (
+      <label
+        key={route.id}
+        style={{
+          display: "inline-flex",
+          alignItems: "center",
+          gap: "8px",
+          padding: "6px 12px",
+          borderRadius: "8px",
+          border: isChecked ? "1px solid #1b2245" : "1px solid #d1d5db",
+          backgroundColor: isChecked ? "#eef1f8" : "#ffffff",
+          fontSize: "13px",
+          fontWeight: 500,
+          color: isChecked ? "#1b2245" : "#1f2937",
+          cursor: "pointer",
+          userSelect: "none",
+          margin: 0,
+        }}
+      >
+        <input
+          type="checkbox"
+          checked={isChecked}
+          onChange={() => toggleSingle(idStr)}
+          style={{ width: "15px", height: "15px", accentColor: "#1b2245", cursor: "pointer" }}
+        />
+        <span>{label}</span>
+      </label>
+    );
+  };
+
   return (
     <div className="wpWrapper">
       <div className="container-fluid">
         <div>
-          <div className="d-flex align-items-center gap-2 mb-3">
-            <ArrowBack style={{ cursor: "pointer" }} onClick={handleclicknav} />
-            <h4 className="text-xl font-bold mb-0">Staff Permissions</h4>
+          <div className="d-flex align-items-center gap-2 mb-2">
+            <ArrowBack style={{ cursor: "pointer", color: "#1b2245" }} onClick={handleclicknav} />
+            <h4 className="text-xl font-bold mb-0" style={{ color: "#1b2245" }}>Staff Permissions</h4>
           </div>
+          <p className="text-muted mb-3" style={{ fontSize: "13px" }}>
+            Standard screen actions show View, Add, Edit, and Delete when available. Additional permissions and report screens are listed as Tab items.
+          </p>
 
-          <div className="bg-white shadow-md rounded mainPer p-3">
+          <div
+            className="bg-white shadow-sm rounded mainPer"
+            style={{ border: "1px solid #e5e7eb", borderRadius: "12px", overflow: "hidden" }}
+          >
+            <div
+              className="d-flex align-items-center"
+              style={{
+                backgroundColor: "#1b2245",
+                borderBottom: "2px solid #be191d",
+                padding: "12px 16px",
+                fontSize: "12px",
+                fontWeight: 700,
+                color: "#ffffff",
+                letterSpacing: "0.05em",
+                textTransform: "uppercase",
+              }}
+            >
+              <div style={{ width: "240px", minWidth: "200px", paddingRight: "16px" }}>MENU</div>
+              <div style={{ flex: 1 }}>ACTIONS ON THAT SCREEN</div>
+            </div>
+
             {loading ? (
               <div className="text-center py-4 text-muted">Loading permissions...</div>
             ) : groupedSections.length === 0 ? (
@@ -220,178 +367,146 @@ const UserPermission = ({ staffId }) => {
                 const allSectionChecked =
                   sectionRouteIds.length > 0 &&
                   sectionRouteIds.every((id) => selectedIds.includes(id));
-                const isSectionExpanded = Boolean(expandedSections[sectionName]);
-                const hasSingleFlatMenu =
-                  menus.length === 1 &&
-                  !(Array.isArray(menus[0]?.sub_menus) && menus[0].sub_menus.length > 0);
+
+                const rows = [];
+                menus.forEach((menu) => {
+                  if (Array.isArray(menu.sub_menus) && menu.sub_menus.length > 0) {
+                    menu.sub_menus.forEach((sub) => {
+                      rows.push({
+                        key: `${sectionName}::${menu.id}::${sub.sub_menu_name}`,
+                        title: sub.sub_menu_name,
+                        routes: sub.menu_Routes || [],
+                        isReportRow: sectionName === "Reports",
+                      });
+                    });
+                  } else {
+                    rows.push({
+                      key: `${sectionName}::menu-${menu.id}`,
+                      title: menu.menu_name,
+                      routes: menu.menu_Routes || [],
+                      isReportRow: false,
+                    });
+                  }
+                });
 
                 return (
-                  <div key={sectionName} className="staffPer" style={{ marginTop: "12px" }}>
+                  <div key={sectionName}>
                     <div
-                      className="d-flex align-items-center gap-2 rounded"
+                      className="d-flex align-items-center gap-2"
                       style={{
-                        backgroundColor: "#f3f4f6",
-                        fontWeight: "bold",
-                        padding: "10px 12px",
+                        backgroundColor: "#f0f2f5",
+                        borderTop: "1px solid #e5e7eb",
+                        borderBottom: "1px solid #e5e7eb",
+                        borderLeft: "3px solid #be191d",
+                        padding: "10px 16px",
                       }}
                     >
-                      <span
-                        style={{ cursor: "pointer", userSelect: "none", width: "18px" }}
-                        onClick={() => toggleSectionExpand(sectionName)}
-                      >
-                        {isSectionExpanded ? "▼" : "▶"}
-                      </span>
                       <input
                         type="checkbox"
                         checked={allSectionChecked}
                         onChange={() => toggleGroup(sectionRouteIds, !allSectionChecked)}
+                        style={{ width: "15px", height: "15px", accentColor: "#1b2245", cursor: "pointer" }}
                       />
                       <span
-                        style={{ cursor: "pointer" }}
-                        onClick={() => toggleSectionExpand(sectionName)}
+                        style={{
+                          fontSize: "12px",
+                          fontWeight: 700,
+                          color: "#be191d",
+                          letterSpacing: "0.05em",
+                          textTransform: "uppercase",
+                        }}
                       >
                         {sectionName}
                       </span>
                     </div>
 
-                    {isSectionExpanded && (
-                      <div
-                        style={{
-                          marginLeft: 24,
-                          borderLeft: "1px solid #e5e7eb",
-                          paddingLeft: 16,
-                          paddingTop: 6,
-                          paddingBottom: 6,
-                        }}
-                      >
-                        {menus.map((menu) => {
-                          if (Array.isArray(menu.sub_menus) && menu.sub_menus.length > 0) {
-                            return menu.sub_menus.map((sub) => {
-                              const subKey = `${sectionName}::${menu.id}::${sub.sub_menu_name}`;
-                              const subIds = (sub.menu_Routes || []).map((r) => String(r.id));
-                              const allSubChecked =
-                                subIds.length > 0 &&
-                                subIds.every((id) => selectedIds.includes(id));
-                              const isSubExpanded = Boolean(expandedGroups[subKey]);
+                    {rows.map((row, rowIdx) => {
+                      const rowIds = row.routes.map((r) => String(r.id));
+                      const allRowChecked =
+                        rowIds.length > 0 && rowIds.every((id) => selectedIds.includes(id));
+                      const { crudItems, tabItems } = classifyRoutesForRow(row.routes, row.isReportRow);
+                      const allPills = [...crudItems, ...tabItems];
 
-                              return (
-                                <div key={subKey} style={{ marginTop: 8 }}>
-                                  <div className="d-flex align-items-center gap-2 py-1">
-                                    <span
-                                      style={{ cursor: "pointer", userSelect: "none", width: "16px" }}
-                                      onClick={() => toggleGroupExpand(subKey)}
-                                    >
-                                      {isSubExpanded ? "▼" : "▶"}
-                                    </span>
-                                    <label className="d-flex align-items-center gap-2 mb-0" style={{ cursor: "pointer", fontWeight: 600 }}>
-                                      <input
-                                        type="checkbox"
-                                        checked={allSubChecked}
-                                        onChange={() => toggleGroup(subIds, !allSubChecked)}
-                                      />
-                                      {sub.sub_menu_name}
-                                    </label>
-                                  </div>
-
-                                  {isSubExpanded && (
-                                    <div style={{ marginLeft: 24, paddingTop: 2 }}>
-                                      {(sub.menu_Routes || []).map((route) => (
-                                        <label
-                                          key={route.id}
-                                          style={{ display: "flex", alignItems: "center", gap: 8, padding: "3px 0", cursor: "pointer" }}
-                                        >
-                                          <input
-                                            type="checkbox"
-                                            checked={selectedIds.includes(String(route.id))}
-                                            onChange={() => toggleSingle(String(route.id))}
-                                          />
-                                          <span>{route.name}</span>
-                                        </label>
-                                      ))}
-                                    </div>
-                                  )}
-                                </div>
-                              );
-                            });
-                          }
-
-                          if (hasSingleFlatMenu) {
-                            return (menu.menu_Routes || []).map((route) => (
-                              <label
-                                key={route.id}
-                                style={{ display: "flex", alignItems: "center", gap: 8, padding: "4px 0", cursor: "pointer" }}
-                              >
-                                <input
-                                  type="checkbox"
-                                  checked={selectedIds.includes(String(route.id))}
-                                  onChange={() => toggleSingle(String(route.id))}
-                                />
-                                <span>{route.name}</span>
-                              </label>
-                            ));
-                          }
-
-                          const menuKey = `${sectionName}::menu-${menu.id}`;
-                          const menuIds = (menu.menu_Routes || []).map((r) => String(r.id));
-                          const allMenuChecked =
-                            menuIds.length > 0 &&
-                            menuIds.every((id) => selectedIds.includes(id));
-                          const isMenuExpanded = Boolean(expandedGroups[menuKey]);
-
-                          return (
-                            <div key={menuKey} style={{ marginTop: 8 }}>
-                              <div className="d-flex align-items-center gap-2 py-1">
-                                <span
-                                  style={{ cursor: "pointer", userSelect: "none", width: "16px" }}
-                                  onClick={() => toggleGroupExpand(menuKey)}
-                                >
-                                  {isMenuExpanded ? "▼" : "▶"}
-                                </span>
-                                <label className="d-flex align-items-center gap-2 mb-0" style={{ cursor: "pointer", fontWeight: 600 }}>
-                                  <input
-                                    type="checkbox"
-                                    checked={allMenuChecked}
-                                    onChange={() => toggleGroup(menuIds, !allMenuChecked)}
-                                  />
-                                  {menu.menu_name}
-                                </label>
-                              </div>
-
-                              {isMenuExpanded && (
-                                <div style={{ marginLeft: 24, paddingTop: 2 }}>
-                                  {(menu.menu_Routes || []).map((route) => (
-                                    <label
-                                      key={route.id}
-                                      style={{ display: "flex", alignItems: "center", gap: 8, padding: "3px 0", cursor: "pointer" }}
-                                    >
-                                      <input
-                                        type="checkbox"
-                                        checked={selectedIds.includes(String(route.id))}
-                                        onChange={() => toggleSingle(String(route.id))}
-                                      />
-                                      <span>{route.name}</span>
-                                    </label>
-                                  ))}
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
+                      return (
+                        <div
+                          key={row.key}
+                          className="d-flex align-items-start"
+                          style={{
+                            padding: "12px 16px",
+                            borderBottom:
+                              rowIdx === rows.length - 1 ? "none" : "1px solid #f3f4f6",
+                            backgroundColor: "#ffffff",
+                          }}
+                        >
+                          <div
+                            style={{
+                              width: "240px",
+                              minWidth: "200px",
+                              paddingRight: "16px",
+                              paddingTop: "6px",
+                            }}
+                          >
+                            <label
+                              className="d-flex align-items-center gap-2 mb-0"
+                              style={{
+                                cursor: "pointer",
+                                fontWeight: 500,
+                                fontSize: "14px",
+                                color: "#111827",
+                              }}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={allRowChecked}
+                                onChange={() => toggleGroup(rowIds, !allRowChecked)}
+                                style={{
+                                  width: "15px",
+                                  height: "15px",
+                                  accentColor: "#1b2245",
+                                  cursor: "pointer",
+                                }}
+                              />
+                              <span>{row.title}</span>
+                            </label>
+                          </div>
+                          <div
+                            style={{
+                              flex: 1,
+                              display: "flex",
+                              flexWrap: "wrap",
+                              gap: "8px",
+                              alignItems: "center",
+                            }}
+                          >
+                            {allPills.map(renderPermissionPill)}
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 );
               })
             )}
           </div>
 
-          <button
-            onClick={handleUpdate}
-            className="btn btn-secondary mt-3"
-            disabled={loading || saving}
-          >
-            {saving ? "Updating..." : "Update Role"}
-          </button>
+          <div className="d-flex justify-content-end gap-2 mt-3">
+            <button
+              type="button"
+              onClick={handleclicknav}
+              className="btn btn-light border"
+              disabled={saving}
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleUpdate}
+              className="btn fw-semibold"
+              style={{ backgroundColor: "#1b2245", borderColor: "#1b2245", color: "#ffffff" }}
+              disabled={loading || saving}
+            >
+              {saving ? "Updating..." : "Update Role"}
+            </button>
+          </div>
         </div>
       </div>
     </div>

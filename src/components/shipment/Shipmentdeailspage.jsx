@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import axios from "axios";
-import { FiTrash2 } from "react-icons/fi";
+import { FiTrash2, FiEye } from "react-icons/fi";
 import { toast } from "react-toastify";
 import {
   Modal,
@@ -26,14 +26,18 @@ export default function Shipmentdeailspage() {
   const [date, setDate] = useState("");
   const [comment, setComment] = useState("");
   const [selectedShipment, setSelectedShipment] = useState(null);
+  const [selectedClearance, setSelectedClearance] = useState(null);
   const datat = location.state.data[0];
   console.log("datat", datat);
+
   const handleclick = () => {
     navigate("/admin/manage-shipment");
   };
+
   useEffect(() => {
     GetShipmentDetails();
   }, []);
+  
   const GetShipmentDetails = () => {
     axios
       .post(`${process.env.REACT_APP_BASE_URL}GetShipmentDetails`, {
@@ -241,8 +245,21 @@ export default function Shipmentdeailspage() {
 
                             <div className="view_box">
                               <p className="client_para">Country of Destination</p>
-                              <p className="or_para">{datat?.des_country_name}</p>
+                              <p className="or_para">{datat1?.des_country_name || datat?.des_country_name}</p>
                             </div>
+                            {Number(datat1?.is_transhipment ?? datat?.is_transhipment) === 1 && (
+                              <div className="view_box">
+                                <p className="client_para">Transhipment</p>
+                                <p className="or_para text-primary">
+                                  {datat1?.transhipment_des_country_names ||
+                                    (Array.isArray(datat1?.transhipment_des_countries)
+                                      ? datat1.transhipment_des_countries.map((c) => c.name).join(", ")
+                                      : "") ||
+                                    datat?.transhipment_des_country_names ||
+                                    "Enabled"}
+                                </p>
+                              </div>
+                            )}
 
                             <div className="view_box">
                               <p className="client_para">Port of Discharge</p>
@@ -456,7 +473,18 @@ export default function Shipmentdeailspage() {
                         <div className="col-md-3">
                           <div className="inner_section">
                             <h6 className="fw-bold">Country of Destination</h6>
-                            <p>{datat.des_country_name}</p>
+                            <p>{datat1?.des_country_name || datat.des_country_name}</p>
+                            {Number(datat1?.is_transhipment ?? datat?.is_transhipment) === 1 && (
+                              <p className="text-primary mb-0" style={{ fontSize: "12px" }}>
+                                Transhipment:{" "}
+                                {datat1?.transhipment_des_country_names ||
+                                  (Array.isArray(datat1?.transhipment_des_countries)
+                                    ? datat1.transhipment_des_countries.map((c) => c.name).join(", ")
+                                    : "") ||
+                                  datat?.transhipment_des_country_names ||
+                                  "Enabled"}
+                              </p>
+                            )}
                           </div>
                         </div>
                         <div className="row">
@@ -486,7 +514,9 @@ export default function Shipmentdeailspage() {
                       <th>HAWB / Tracking</th>
                       <th>Total Weight</th>
                       <th>Total CBM</th>
+                      <th>Package Qty</th>
                       <th>Nature of Goods</th>
+                      <th>Action</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -500,7 +530,68 @@ export default function Shipmentdeailspage() {
                         <td>{item?.hawb}</td>
                         <td>{item?.weight}</td>
                         <td>{item?.dimensions}</td>
+                        <td>
+                          {item?.no_of_packages ??
+                            item?.packages ??
+                            item?.package_qty ??
+                            item?.total_boxes ??
+                            item?.total_packages ??
+                            "-"}
+                        </td>
                         <td>{item?.nature_of_goods}</td>
+                        <td>
+                          <div className="d-flex align-items-center gap-2">
+                            <button
+                              type="button"
+                              className="btn btn-sm"
+                              style={{
+                                backgroundColor: "#1b2245",
+                                color: "#ffffff",
+                                fontSize: "12px",
+                                whiteSpace: "nowrap",
+                              }}
+                              title="View Freight Order"
+                              onClick={() =>
+                                navigate("/Admin/OrderDetails", {
+                                  state: {
+                                    data: item,
+                                    from: "/Admin/shipmentdetail",
+                                    fromState: location.state,
+                                  },
+                                })
+                              }
+                            >
+                              <FiEye className="me-1" />
+                              Freight
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-outline-primary"
+                              style={{
+                                fontSize: "12px",
+                                whiteSpace: "nowrap",
+                              }}
+                              title="View Warehouse Order"
+                              onClick={() =>
+                                navigate("/Admin/warehousedetails", {
+                                  state: {
+                                    data: {
+                                      ...item,
+                                      warehouse_assign_order_id:
+                                        item?.warehouse_assign_order_id ||
+                                        item?.warehouse_order_id ||
+                                        item?.warehouse_id ||
+                                        item?.id,
+                                    },
+                                  },
+                                })
+                              }
+                            >
+                              <FiEye className="me-1" />
+                              Warehouse
+                            </button>
+                          </div>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -512,9 +603,11 @@ export default function Shipmentdeailspage() {
                       <th>Clearance No.</th>
                       <th>Client Name</th>
                       <th>Total Weight</th>
+                      <th>Package Qty</th>
                       <th>Port of Loading</th>
                       <th>Port of Discharge</th>
                       <th>Nature of Goods</th>
+                      <th>Action</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -526,9 +619,33 @@ export default function Shipmentdeailspage() {
                           <td>{item?.clearance_number} </td>
                           <td>{item?.client_name}</td>
                           <td>{item?.total_weight}</td>
+                          <td>
+                            {item?.no_of_packages ??
+                              item?.packages ??
+                              item?.package_qty ??
+                              item?.total_box ??
+                              "-"}
+                          </td>
                           <td>{item?.port_of_loading}</td>
                           <td>{item?.port_of_discharge}</td>
                           <td>{item?.nature_of_goods}</td>
+                          <td>
+                            <button
+                              type="button"
+                              className="btn btn-sm"
+                              style={{
+                                backgroundColor: "#1b2245",
+                                color: "#ffffff",
+                                fontSize: "12px",
+                                whiteSpace: "nowrap",
+                              }}
+                              title="View Clearance Details"
+                              onClick={() => setSelectedClearance(item)}
+                            >
+                              <FiEye className="me-1" />
+                              View
+                            </button>
+                          </td>
                         </tr>
                       ))}
                   </tbody>
@@ -605,6 +722,114 @@ export default function Shipmentdeailspage() {
               onClick={handleUpdateStatus}
             >
               Update Status
+            </Button>
+          </div>
+        </Box>
+      </Modal>
+
+      <Modal
+        open={Boolean(selectedClearance)}
+        onClose={() => setSelectedClearance(null)}
+      >
+        <Box
+          sx={{
+            position: "absolute",
+            top: "50%",
+            left: "50%",
+            transform: "translate(-50%, -50%)",
+            width: { xs: "95%", sm: 720 },
+            maxHeight: "88vh",
+            overflowY: "auto",
+            bgcolor: "background.paper",
+            borderRadius: "10px",
+            boxShadow: 24,
+            p: 4,
+          }}
+        >
+          <div className="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+            <h5 className="fw-bold mb-0" style={{ color: "#1b2245" }}>
+              Clearance Details — {selectedClearance?.clearance_number || ""}
+            </h5>
+            <button
+              type="button"
+              className="btn-close"
+              aria-label="Close"
+              onClick={() => setSelectedClearance(null)}
+            />
+          </div>
+          {selectedClearance && (
+            <div className="row g-3">
+              {[
+                ["Clearance No.", selectedClearance.clearance_number],
+                ["Client Name", selectedClearance.client_name],
+                ["Customer Ref.", selectedClearance.customer_ref],
+                ["Goods Description", selectedClearance.goods_desc],
+                ["Freight Mode", selectedClearance.freight],
+                ["Import / Export", selectedClearance.is_Import_Export],
+                ["Shipper / Consignee", selectedClearance.is_cong_shipp],
+                ["Port of Loading", selectedClearance.port_of_loading],
+                ["Port of Discharge", selectedClearance.port_of_discharge],
+                ["Nature of Goods", selectedClearance.nature_of_goods],
+                ["Packing Type", selectedClearance.packing_type],
+                ["Package Qty (Total Box)", selectedClearance.total_box],
+                ["Total Weight", selectedClearance.total_weight],
+                ["Total CBM / Dimension", selectedClearance.total_dimension],
+                ["Trans Reference", selectedClearance.trans_reference],
+                ["Clearing Agent", selectedClearance.clearing_agent],
+                ["Clearing Status", selectedClearance.clearing_status],
+                ["Comment on Docs", selectedClearance.comment_on_docs],
+                [
+                  "Created At",
+                  selectedClearance.created_at
+                    ? new Date(selectedClearance.created_at).toLocaleDateString("en-GB")
+                    : "-",
+                ],
+              ].map(([label, val]) => (
+                <div className="col-md-4 col-sm-6" key={label}>
+                  <div className="p-2 border rounded bg-light h-100">
+                    <div style={{ fontSize: "12px", color: "#6b7280", fontWeight: 600 }}>
+                      {label}
+                    </div>
+                    <div style={{ fontSize: "13.5px", color: "#111827", wordBreak: "break-word" }}>
+                      {val !== null && val !== undefined && String(val).trim() !== ""
+                        ? val
+                        : "-"}
+                    </div>
+                  </div>
+                </div>
+              ))}
+              {selectedClearance.attachment_Estimate && (
+                <div className="col-12">
+                  <div className="p-2 border rounded bg-light d-flex justify-content-between align-items-center">
+                    <div>
+                      <div style={{ fontSize: "12px", color: "#6b7280", fontWeight: 600 }}>
+                        Attachment Estimate
+                      </div>
+                      <div style={{ fontSize: "13px", color: "#111827" }}>
+                        {selectedClearance.attachment_Estimate}
+                      </div>
+                    </div>
+                    <a
+                      href={`${process.env.REACT_APP_BASE_URLdocument}${selectedClearance.attachment_Estimate}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn btn-sm"
+                      style={{ backgroundColor: "#1b2245", color: "#ffffff" }}
+                    >
+                      View Document
+                    </a>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+          <div className="text-end mt-4">
+            <Button
+              variant="contained"
+              onClick={() => setSelectedClearance(null)}
+              sx={{ backgroundColor: "#1b2245" }}
+            >
+              Close
             </Button>
           </div>
         </Box>

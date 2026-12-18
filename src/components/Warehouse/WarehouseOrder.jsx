@@ -338,7 +338,7 @@ export default function WarehouseOrder() {
       })
       .catch((error) => {
         console.error(error.response.data);
-        toast.error("Error fetching batch data");
+        toast.error(error?.response?.data?.message);
       });
   };
   const handlePageChange = (page) => {
@@ -468,11 +468,11 @@ export default function WarehouseOrder() {
     axios
       .post(`${process.env.REACT_APP_BASE_URL}moveFreightToBatch`, datapost)
       .then((response) => {
-        toast.success("Freight moved to batch successfully");
+        toast.success(response.data.message || "Freight moved to batch successfully");
         getData(currentPage);
       })
       .catch((error) => {
-        toast.error(error.response.data.message);
+        toast.error(error.response.data.message || "Failed to moved to the Batch");
       });
   };
   const totalPage = Math.ceil(pagenationData.total / pagenationData.limit);
@@ -1432,6 +1432,7 @@ export default function WarehouseOrder() {
                           <tbody>
                             {(() => {
                               const isReadOnly = activeTab !== "In Store";
+                              const isBatchSelectDisabled = activeTab !== "In Store" && activeTab !== "Batch Assigned";
                               return data &&
                                 data.length > 0 &&
                                 data.map((item) => {
@@ -1520,19 +1521,19 @@ export default function WarehouseOrder() {
                                                 <div className="text-end">
                                                   <div className="dropdown">
                                                     <select
-                                                      onClick={isReadOnly ? null : () => {
+                                                      onClick={isBatchSelectDisabled ? null : () => {
                                                         getAllBatch(item);
                                                       }}
-                                                      onChange={isReadOnly ? null : (e) =>
+                                                      onChange={isBatchSelectDisabled ? null : (e) =>
                                                         handleBatchChange(e, item)
                                                       }
-                                                      disabled={isReadOnly}
+                                                      disabled={isBatchSelectDisabled}
                                                       name="dropval"
                                                       value={item?.dropval}
                                                       className="py-1 ps-1 sel_batches"
                                                       style={{
-                                                        cursor: isReadOnly ? "not-allowed" : "pointer",
-                                                        opacity: isReadOnly ? 0.6 : 1,
+                                                        cursor: isBatchSelectDisabled ? "not-allowed" : "pointer",
+                                                        opacity: isBatchSelectDisabled ? 0.6 : 1,
                                                       }}
                                                     >
                                                       <option

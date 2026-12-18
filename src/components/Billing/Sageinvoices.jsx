@@ -7,6 +7,7 @@ import CloseIcon from "@mui/icons-material/Close";
 import { FiTrash2 } from "react-icons/fi";
 import Swal from "sweetalert2";
 import CustomPagination from "../common/CustomPagination";
+import DocumentPreviewModal from "../common/DocumentPreviewModal";
 import { useStaffPermissions } from "../../utils/permissions";
 
 const pageSize = 10;
@@ -374,7 +375,7 @@ export default function Sageinvoices() {
                                   title="View AD Document"
                                   onClick={() => {
                                     const doc = item.freight_invoice_docs.find((d) => d.document_name === "Invoice (AD)");
-                                    setAdDocumentUrl(`${process.env.REACT_APP_BASE_URLdocument}${doc.document}`);
+                                    setAdDocumentUrl(doc.document);
                                     setOpenAdModal(true);
                                   }}
                                 ></i>
@@ -451,40 +452,12 @@ export default function Sageinvoices() {
                   </div>
                 </Box>
               </Modal>
-              <Modal open={openAdModal} onClose={() => setOpenAdModal(false)}>
-                <Box
-                  sx={{
-                    position: "absolute",
-                    top: "50%",
-                    left: "50%",
-                    transform: "translate(-50%, -50%)",
-                    width: "80%",
-                    height: "80vh",
-                    bgcolor: "background.paper",
-                    boxShadow: 24,
-                    p: 2,
-                    display: "flex",
-                    flexDirection: "column",
-                  }}
-                >
-                  <div className="d-flex justify-content-between mb-2">
-                    <h5>AD Document</h5>
-                    <button
-                      onClick={() => setOpenAdModal(false)}
-                      className="btn btn-danger btn-sm"
-                    >
-                      Close
-                    </button>
-                  </div>
-                  <iframe
-                    src={adDocumentUrl}
-                    width="100%"
-                    height="100%"
-                    title="AD Document"
-                    style={{ border: "none", flexGrow: 1 }}
-                  ></iframe>
-                </Box>
-              </Modal>
+              <DocumentPreviewModal
+                open={openAdModal}
+                title="AD Document"
+                docPath={adDocumentUrl}
+                onClose={() => setOpenAdModal(false)}
+              />
             </div>
           </div>
         </div>

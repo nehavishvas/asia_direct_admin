@@ -9,6 +9,7 @@ import { Modal } from "bootstrap";
 import { CKEditor } from "@ckeditor/ckeditor5-react";
 import ClassicEditor from "@ckeditor/ckeditor5-build-classic";
 import CustomPagination from "../components/common/CustomPagination";
+import { sanitizeHtml } from "../utils/security";
 const pageSize = 10;
 
 const Notification = () => {
@@ -566,7 +567,7 @@ const Notification = () => {
                       <td>{item.title}</td>
                       <td
                         dangerouslySetInnerHTML={{
-                          __html: item.description,
+                          __html: sanitizeHtml(item.description),
                         }}
                       ></td>
                       <td>{formattedDate}</td>

@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  getAiStatus,
   getAiContext,
   getAiHistory,
   createAiSession,
-  sendAiMessage,
+  sendClaudeStream,
 } from '../api/aiChat';
 
 const sessionKey = (userId) => `ai-chat-session:${userId}`;
@@ -20,7 +21,10 @@ export function useAiChat({ userId }) {
   const [topics, setTopics] = useState([]);
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [statusText, setStatusText] = useState('');
+  const [aiStatus, setAiStatus] = useState(null);
   const [booting, setBooting] = useState(true);
+  const abortRef = useRef(null);
 
   const persistSession = useCallback(
     (sid) => {
@@ -42,8 +46,14 @@ export function useAiChat({ userId }) {
       if (!userId) return;
       setBooting(true);
       try {
-        const ctx = await getAiContext(userId);
-        if (!cancelled && ctx.success) {
+        const [statusRes, ctx] = await Promise.all([
+          getAiStatus().catch(() => null),
+          getAiContext(userId),
+        ]);
+        if (!cancelled && statusRes) {
+          setAiStatus(statusRes);
+        }
+        if (!cancelled && ctx?.success) {
           setUser(ctx.user);
           setTopics(ctx.topics || []);
         }
@@ -104,33 +114,95 @@ export function useAiChat({ userId }) {
       if (!message || !userId) return;
 
       const sid = await ensureSession();
-      setMessages((prev) => [...prev, { role: 'user', content: message }]);
+      const streamId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      setMessages((prev) => [
+        ...prev,
+        { role: 'user', content: message },
+        { id: streamId, role: 'assistant', content: '', data: null, streaming: true },
+      ]);
       setLoading(true);
+      setStatusText('');
+
+      let streamFailed = false;
+      const controller = new AbortController();
+      abortRef.current = controller;
       try {
-        const data = await sendAiMessage({ userId, sessionId: sid, message });
-        if (!data.success) {
-          setMessages((prev) => [
-            ...prev,
-            { role: 'system', content: data.message || 'Request failed' },
-          ]);
-          return;
-        }
-        if (data.sessionId) persistSession(data.sessionId);
-        setMessages((prev) => [
-          ...prev,
-          { role: 'assistant', content: data.reply, data: data.data || null },
-        ]);
+        await sendClaudeStream({
+          userId,
+          sessionId: sid,
+          message,
+          signal: controller.signal,
+          onStatus: (status) => {
+            setStatusText(status || '');
+          },
+          onToken: (chunk) => {
+            if (!chunk) return;
+            setStatusText('');
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === streamId ? { ...m, content: (m.content || '') + chunk } : m
+              )
+            );
+          },
+          onDone: (payload) => {
+            setStatusText('');
+            if (payload?.sessionId) persistSession(payload.sessionId);
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === streamId
+                  ? {
+                      role: 'assistant',
+                      content: payload?.reply !== undefined ? payload.reply : m.content,
+                      data: payload?.data || null,
+                      streaming: false,
+                    }
+                  : m
+              )
+            );
+          },
+          onError: (errMessage) => {
+            streamFailed = true;
+            setStatusText('');
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === streamId
+                  ? { role: 'system', content: errMessage || 'Request failed' }
+                  : m
+              )
+            );
+          },
+        });
       } catch (err) {
-        setMessages((prev) => [
-          ...prev,
-          { role: 'system', content: err.message || 'Network error' },
-        ]);
+        if (err?.name === 'AbortError') {
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === streamId ? { ...m, streaming: false } : m
+            )
+          );
+        } else if (!streamFailed) {
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === streamId
+                ? { role: 'system', content: err.message || 'Network error' }
+                : m
+            )
+          );
+        }
       } finally {
+        abortRef.current = null;
+        setStatusText('');
         setLoading(false);
       }
     },
     [userId, ensureSession, persistSession]
   );
+
+  const stop = useCallback(() => {
+    if (abortRef.current) {
+      abortRef.current.abort();
+      abortRef.current = null;
+    }
+  }, []);
 
   const newChat = useCallback(async () => {
     if (!userId) return;
@@ -153,9 +225,12 @@ export function useAiChat({ userId }) {
     topics,
     messages,
     loading,
+    statusText,
+    aiStatus,
     booting,
     sessionId,
     send,
+    stop,
     newChat,
   };
 }

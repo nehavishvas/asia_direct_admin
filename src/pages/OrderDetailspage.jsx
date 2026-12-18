@@ -21,7 +21,7 @@ export default function MAnageFreightDetails() {
   const [data9, setData9] = useState({});
   const [data10, setData10] = useState({});
   const [data11, setData11] = useState({});
-  const info = infolocation?.state?.data;
+  const [info, setInfo] = useState(() => infolocation?.state?.data || {});
   console.log(infolocation?.state);
   console.log(infolocation.state.data);
 
@@ -32,14 +32,31 @@ export default function MAnageFreightDetails() {
   const getalldata = async () => {
     if (!info?.order_id) return;
     try {
-      console.log(info?.order_id);
       const datapost = { orderId: info?.order_id };
       const response = await axios.post(
         `${process.env.REACT_APP_BASE_URL}OrderDetailsById`,
         datapost,
       );
-      setData(response.data.data?.[0] || {});
-      console.log(response.data.data?.[0]);
+      const detailObj = response.data.data?.[0] || {};
+      setData(detailObj);
+      let merged = { ...detailObj, ...info, ...detailObj };
+      if ((!merged.address_1 || !merged.collection_from_country || !merged.delivery_to_country) && (merged.order_number || merged.order_id)) {
+        try {
+          const orderRes = await axios.post(`${process.env.REACT_APP_BASE_URL}order/details`, {
+            search: merged.order_number || String(merged.order_id),
+            page: 1,
+            limit: 20,
+          });
+          const list = orderRes.data?.data || [];
+          const fullMatch = list.find((o) => Number(o.order_id) === Number(merged.order_id));
+          if (fullMatch) {
+            merged = { ...fullMatch, ...merged, ...fullMatch };
+          }
+        } catch (err) {
+          console.log("Fallback order/details fetch error:", err);
+        }
+      }
+      setInfo(merged);
     } catch (error) {
       console.log(error);
     }
@@ -99,7 +116,13 @@ export default function MAnageFreightDetails() {
     getordertracking();
   }, [info?.order_id]);
   const handleclicknav = () => {
-    navigate("/Admin/order");
+    if (infolocation?.state?.from) {
+      navigate(infolocation.state.from, { state: infolocation.state.fromState });
+    } else if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate("/Admin/order");
+    }
   };
   const deleteapi = (id) => {
     console.log(id);
@@ -137,7 +160,11 @@ export default function MAnageFreightDetails() {
         console.log(error.response?.data);
       });
   };
-  // const GetFreightImages = () => {
+  useEffect(() => {
+    if (info?.freight_id || info?.order_id) {
+      GetFreightImages();
+    }
+  }, [info?.freight_id, info?.order_id]);
   //   const data = { freight_id: info.freight_id };
   //   axios
   //     .post(`${process.env.REACT_APP_BASE_URL}GetFreightImages`, data)
