@@ -338,9 +338,14 @@ const routes = [
         icon: <MilitaryTechOutlinedIcon />,
       },
       {
-        path: "/Admin/manage-collection-delivery",
-        name: "Collection & Delivery",
+        path: "/Admin/manage-collection",
+        name: "Collection",
         icon: <LanguageOutlinedIcon />
+      },
+      {
+        path: "/Admin/manage-delivery",
+        name: "Delivery",
+        icon: <LocalShippingOutlinedIcon />
       },
     ],
   },

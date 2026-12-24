@@ -173,7 +173,7 @@ const Uniovwersalpage = lazy(() => import("./components/Uniovwersalpage"));
 export default function App() {
   const [text, setText] = useState("");
   const [permission, setPermission] = useState("");
-  console.log("17-12-26", "17:46 PM");
+  console.log("23-12-26", "18:10 PM");
 
   useEffect(() => {
     const handleDropdownClick = (event) => {
@@ -518,6 +518,16 @@ export default function App() {
                   index
                   path="/Admin/manage-collection-delivery"
                   element={<ManageCollectionDelivery />}
+                />
+                <Route
+                  index
+                  path="/Admin/manage-collection"
+                  element={<ManageCollectionDelivery mode="collection" />}
+                />
+                <Route
+                  index
+                  path="/Admin/manage-delivery"
+                  element={<ManageCollectionDelivery mode="delivery" />}
                 />
                 <Route
                   index

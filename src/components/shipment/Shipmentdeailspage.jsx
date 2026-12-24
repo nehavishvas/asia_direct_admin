@@ -234,7 +234,7 @@ export default function Shipmentdeailspage() {
                             <div className="view_box">
                               <p className="client_para">ETD</p>
                               <p className="or_para">
-                                {datat1?.ATD && new Date(datat1?.ATD).toLocaleDateString("en-GB")}
+                                {datat1?.ETD && new Date(datat1?.ETD).toLocaleDateString("en-GB")}
                               </p>
                             </div>
 
@@ -269,7 +269,7 @@ export default function Shipmentdeailspage() {
                             <div className="view_box">
                               <p className="client_para">ETA</p>
                               <p className="or_para">
-                                {datat1?.ETD && new Date(datat1?.ETD).toLocaleDateString("en-GB")}
+                                {datat1?.ATD && new Date(datat1?.ATD).toLocaleDateString("en-GB")}
                               </p>
                             </div>
 

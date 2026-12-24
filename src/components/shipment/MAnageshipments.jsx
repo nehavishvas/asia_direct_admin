@@ -792,9 +792,6 @@ export default function MAnageshipments() {
       console.error(error.response?.data || error.message);
     }
   };
-  const handlclickposterror = () => {
-    toast.error("Shipment requires at least one batch or freight.");
-  };
   console.log(tindexdata);
   const formatDate = (date) => {
     const d = new Date(date);
@@ -1976,29 +1973,23 @@ export default function MAnageshipments() {
                 </div>
               </div>
               <div className="text-center mt-2">
-                {tindexdata.length + tindexdClearance.length === 0 ? (
-                  <Button variant="contained" onClick={handlclickposterror}>
-                    Update Warehouse
-                  </Button>
-                ) : (
-                  <Button
-                    variant="contained"
-                    onClick={apiupdatepost}
-                    disabled={updateLoader}
-                    sx={{
+                <Button
+                  variant="contained"
+                  onClick={apiupdatepost}
+                  disabled={updateLoader}
+                  sx={{
+                    color: "#fff",
+                    "&.Mui-disabled": {
                       color: "#fff",
-                      "&.Mui-disabled": {
-                        color: "#fff",
-                        opacity: 0.8,
-                      },
-                    }}
-                    startIcon={
-                      updateLoader ? <CircularProgress size={18} sx={{ color: "#fff" }} /> : null
-                    }
-                  >
-                    {updateLoader ? "Updating..." : "Update Warehouse"}
-                  </Button>
-                )}
+                      opacity: 0.8,
+                    },
+                  }}
+                  startIcon={
+                    updateLoader ? <CircularProgress size={18} sx={{ color: "#fff" }} /> : null
+                  }
+                >
+                  {updateLoader ? "Updating..." : "Update Warehouse"}
+                </Button>
               </div>
             </Box>
           </Modal>

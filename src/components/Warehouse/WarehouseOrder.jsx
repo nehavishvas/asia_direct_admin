@@ -98,6 +98,9 @@ export default function WarehouseOrder() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [handleassignsupplier, setHandleassignsupplier] = useState(false);
   const [batchidsdsd, setBatchidsdsd] = useState();
+  const [openBatchRowId, setOpenBatchRowId] = useState(null);
+  const [includeShipped, setIncludeShipped] = useState(0);
+  const [batchLoading, setBatchLoading] = useState(false);
   const [loader, setLoader] = useState(false);
   const [isModalOpen2, setIsModalOpen2] = useState(false);
   const [nameData, setNameData] = useState("");
@@ -322,25 +325,43 @@ export default function WarehouseOrder() {
       fetchCounts(searchQuery, advancedFilters);
     }
   };
-  const getAllBatch = (item) => {
-    console.log(item);
+  const getAllBatch = (item, shippedFlag = includeShipped) => {
     const payload = {
       des_country_id: item.delivery_to,
       origin_country_id: item.collection_from,
       freight: item.Freight,
+      include_shipped: shippedFlag,
     };
+    setBatchLoading(true);
     axios
       .post(`${process.env.REACT_APP_BASE_URL}AllBatchNumbers`, payload)
       .then((response) => {
-        setClickdata(response.data.data[0]);
-        setBatch(response.data.data);
-        toast.error(response.data.data.message);
+        const list = Array.isArray(response.data?.data) ? response.data.data : [];
+        setClickdata(list[0] || {});
+        setBatch(list);
+        if (response.data?.success === false && response.data?.message) {
+          toast.error(response.data.message);
+        }
       })
       .catch((error) => {
-        console.error(error.response.data);
-        toast.error(error?.response?.data?.message);
+        console.error(error?.response?.data || error.message);
+        setBatch([]);
+        toast.error(error?.response?.data?.message || "Failed to load batches");
+      })
+      .finally(() => {
+        setBatchLoading(false);
       });
   };
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (!event.target.closest(".batch-dropdown-wrapper")) {
+        setOpenBatchRowId(null);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
   const handlePageChange = (page) => {
     setCurrentPage(page);
     fetchWarehouseOrders(page, activeTab, searchQuery, advancedFilters, itemsPerPage, sortOrder);
@@ -443,16 +464,14 @@ export default function WarehouseOrder() {
     //     console.log(error.response.data);
     //   });
   };
-  const handleBatchChange = (e, item) => {
-    const batchId = e.target.value;
-    setBatchidsdsd(e.target.value);
-    console.log(e);
-    console.log(clickdata);
-    console.log(item);
-    console.log(item.batch_id);
-    console.log(e.target.value, item);
+  const handleBatchChange = (eOrBatchId, item) => {
+    const batchId =
+      typeof eOrBatchId === "object" && eOrBatchId?.target
+        ? eOrBatchId.target.value
+        : eOrBatchId;
+    setBatchidsdsd(batchId);
+    setOpenBatchRowId(null);
     if (batchId) {
-      console.log(batchId);
       moveFreightToBatch(batchId, item);
     }
   };
@@ -1519,48 +1538,155 @@ export default function WarehouseOrder() {
                                               </div>
                                               <div className="col-md-2">
                                                 <div className="text-end">
-                                                  <div className="dropdown">
-                                                    <select
-                                                      onClick={isBatchSelectDisabled ? null : () => {
-                                                        getAllBatch(item);
-                                                      }}
-                                                      onChange={isBatchSelectDisabled ? null : (e) =>
-                                                        handleBatchChange(e, item)
-                                                      }
-                                                      disabled={isBatchSelectDisabled}
-                                                      name="dropval"
-                                                      value={item?.dropval}
-                                                      className="py-1 ps-1 sel_batches"
-                                                      style={{
-                                                        cursor: isBatchSelectDisabled ? "not-allowed" : "pointer",
-                                                        opacity: isBatchSelectDisabled ? 0.6 : 1,
-                                                      }}
-                                                    >
-                                                      <option
-                                                        className="op_tion"
-                                                        value=""
+                                                  {(() => {
+                                                    const rowBatchKey =
+                                                      item.id ??
+                                                      item.order_id ??
+                                                      item.warehouse_assign_order_id;
+                                                    const isDropdownOpen =
+                                                      !isBatchSelectDisabled &&
+                                                      openBatchRowId === rowBatchKey;
+                                                    const selectedBatchObj = batch?.find(
+                                                      (b) =>
+                                                        String(b.batch_id) ===
+                                                        String(item?.dropval || "")
+                                                    );
+
+                                                    return (
+                                                      <div
+                                                        className="dropdown batch-dropdown-wrapper position-relative d-inline-block w-100"
                                                       >
-                                                        Select Batch
-                                                      </option>
-                                                      {batch &&
-                                                        batch.length > 0 &&
-                                                        batch.map(
-                                                          (batchItem, index) => (
-                                                            <option
-                                                              className="op_tion"
-                                                              key={index}
-                                                              value={
-                                                                batchItem.batch_id
-                                                              }
+                                                        <button
+                                                          type="button"
+                                                          disabled={isBatchSelectDisabled}
+                                                          onClick={() => {
+                                                            if (isBatchSelectDisabled) return;
+                                                            if (isDropdownOpen) {
+                                                              setOpenBatchRowId(null);
+                                                            } else {
+                                                              setOpenBatchRowId(rowBatchKey);
+                                                              getAllBatch(item, includeShipped);
+                                                            }
+                                                          }}
+                                                          className="py-1 px-2 sel_batches d-flex align-items-center justify-content-between w-100 bg-white text-dark"
+                                                          style={{
+                                                            color: "#212529",
+                                                            cursor: isBatchSelectDisabled
+                                                              ? "not-allowed"
+                                                              : "pointer",
+                                                            opacity: isBatchSelectDisabled ? 0.6 : 1,
+                                                            border: "1px solid #ced4da",
+                                                            borderRadius: "4px",
+                                                            textAlign: "left",
+                                                          }}
+                                                        >
+                                                          <span
+                                                            className="text-truncate"
+                                                            style={{ color: "#212529" }}
+                                                          >
+                                                            {selectedBatchObj?.batch_number ||
+                                                              "Select Batch"}
+                                                          </span>
+                                                          <span
+                                                            style={{
+                                                              fontSize: "10px",
+                                                              marginLeft: "6px",
+                                                              color: "#212529",
+                                                            }}
+                                                          >
+                                                            ▼
+                                                          </span>
+                                                        </button>
+
+                                                        {isDropdownOpen && (
+                                                          <div
+                                                            className="shadow-sm bg-white border rounded p-2 text-start"
+                                                            style={{
+                                                              position: "absolute",
+                                                              right: 0,
+                                                              top: "calc(100% + 4px)",
+                                                              minWidth: "230px",
+                                                              zIndex: 1050,
+                                                            }}
+                                                          >
+                                                            <div
+                                                              className="d-flex align-items-center justify-content-between pb-2 mb-2 border-bottom"
+                                                              style={{ fontSize: "12px" }}
                                                             >
-                                                              {
-                                                                batchItem.batch_number
-                                                              }
-                                                            </option>
-                                                          ),
+                                                              <label
+                                                                className="d-flex align-items-center gap-1 mb-0"
+                                                                style={{ cursor: "pointer" }}
+                                                              >
+                                                                <input
+                                                                  type="radio"
+                                                                  name={`batchShippedFilter-${rowBatchKey}`}
+                                                                  checked={includeShipped === 0}
+                                                                  onChange={() => {
+                                                                    setIncludeShipped(0);
+                                                                    getAllBatch(item, 0);
+                                                                  }}
+                                                                />
+                                                                <span>Unshipped</span>
+                                                              </label>
+                                                              <label
+                                                                className="d-flex align-items-center gap-1 mb-0"
+                                                                style={{ cursor: "pointer" }}
+                                                              >
+                                                                <input
+                                                                  type="radio"
+                                                                  name={`batchShippedFilter-${rowBatchKey}`}
+                                                                  checked={includeShipped === 1}
+                                                                  onChange={() => {
+                                                                    setIncludeShipped(1);
+                                                                    getAllBatch(item, 1);
+                                                                  }}
+                                                                />
+                                                                <span>Shipped</span>
+                                                              </label>
+                                                            </div>
+
+                                                            <div
+                                                              style={{
+                                                                maxHeight: "190px",
+                                                                overflowY: "auto",
+                                                              }}
+                                                            >
+                                                              {batchLoading ? (
+                                                                <div className="text-muted small py-1 px-2">
+                                                                  Loading batches...
+                                                                </div>
+                                                              ) : batch && batch.length > 0 ? (
+                                                                batch.map((batchItem, bIndex) => (
+                                                                  <button
+                                                                    key={batchItem.batch_id ?? bIndex}
+                                                                    type="button"
+                                                                    className="dropdown-item py-1 px-2 rounded text-dark"
+                                                                    style={{
+                                                                      fontSize: "13px",
+                                                                      cursor: "pointer",
+                                                                      color: "#212529",
+                                                                    }}
+                                                                    onClick={() =>
+                                                                      handleBatchChange(
+                                                                        batchItem.batch_id,
+                                                                        item
+                                                                      )
+                                                                    }
+                                                                  >
+                                                                    {batchItem.batch_number}
+                                                                  </button>
+                                                                ))
+                                                              ) : (
+                                                                <div className="text-muted small py-1 px-2">
+                                                                  No batches found
+                                                                </div>
+                                                              )}
+                                                            </div>
+                                                          </div>
                                                         )}
-                                                    </select>
-                                                  </div>
+                                                      </div>
+                                                    );
+                                                  })()}
                                                 </div>
                                               </div>
                                             </div>

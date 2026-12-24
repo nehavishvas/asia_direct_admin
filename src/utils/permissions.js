@@ -24,6 +24,8 @@ const ROUTE_PERMISSION_ALIASES = {
   "/admin/order": ["/order/details", "/admin/order"],
   "/admin/warehouseorder": ["/getwarehouseorders", "/admin/warehouseorder"],
   "/admin/supplierwarehouse": ["/admin/supplierwarehouse"],
+  "/admin/manage-collection": ["/admin/manage-collection-delivery", "/admin/manage-collection"],
+  "/admin/manage-delivery": ["/admin/manage-collection-delivery", "/admin/manage-delivery"],
   "/admin/freightforeward": ["/admin/freightforwarder", "/admin/freightforeward"],
   "/admin/warehouse": ["/admin/facilities-warehouse"],
   "/admin/freight-admin-by-customer-report": ["/admin/freight-by-admin-customer-report"],

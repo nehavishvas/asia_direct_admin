@@ -11,13 +11,13 @@ import logo from './Assests/logo.png';
 import CustomPagination from './components/common/CustomPagination';
 import { useStaffPermissions } from './utils/permissions';
 
-const ManageCollectionDelivery = () => {
+const ManageCollectionDelivery = ({ mode = "both" }) => {
     const navigate = useNavigate();
     const { requirePermission } = useStaffPermissions();
     const [hasPermission, setHasPermission] = useState(null);
     const [collection, setCollection] = useState([]);
     const [delivery, setDelivery] = useState([]);
-    const [activeTab, setActiveTab] = useState("collection");
+    const [activeTab, setActiveTab] = useState(mode === "delivery" ? "delivery" : "collection");
     const [searchQuery, setSearchQuery] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [pagenationData, setPagenationData] = useState({});
@@ -209,6 +209,13 @@ const ManageCollectionDelivery = () => {
             console.error("Error fetching suppliers", err);
         }
     };
+
+    useEffect(() => {
+        if (mode === "collection" || mode === "delivery") {
+            setActiveTab(mode);
+            setCurrentPage(1);
+        }
+    }, [mode]);
 
     useEffect(() => {
         checkPermission();
@@ -1057,6 +1064,13 @@ const ManageCollectionDelivery = () => {
 
     const currentData = activeTab === "collection" ? collection : delivery;
 
+    const pageTitle =
+        mode === "collection"
+            ? "Collection Module"
+            : mode === "delivery"
+                ? "Delivery Module"
+                : "Collection and Delivery Module";
+
     const handleSearch = (e) => {
         const value = e.target.value;
         setSearchQuery(value);
@@ -1076,7 +1090,7 @@ const ManageCollectionDelivery = () => {
                     <div className="container-fluid">
                         <div className="row manageFreight">
                             <div className="col-12">
-                                <h4 className="freight_hd">Collection and Delivery Module</h4>
+                                <h4 className="freight_hd">{pageTitle}</h4>
                                 <div className="line"></div>
                             </div>
                         </div>
@@ -1090,8 +1104,7 @@ const ManageCollectionDelivery = () => {
                     <div className="wpWrapper">
                         <div className="container-fluid">
                             <div className="d-flex justify-content-between my-3">
-                                <h4 className="freight_hd">Collection and Delivery
-                                    Module</h4>
+                                <h4 className="freight_hd">{pageTitle}</h4>
                                 <div className="d-flex searchManageFre">
                                     <input
                                         type="text"
@@ -1103,20 +1116,22 @@ const ManageCollectionDelivery = () => {
                                 </div>
                             </div>
 
-                            <div className="unified-tabs-container">
-                                <button
-                                    className={`unified-tab-btn ${activeTab === 'collection' ? 'active' : ''}`}
-                                    onClick={() => { setActiveTab('collection'); setCurrentPage(1); }}
-                                >
-                                    Collection
-                                </button>
-                                <button
-                                    className={`unified-tab-btn ${activeTab === 'delivery' ? 'active' : ''}`}
-                                    onClick={() => { setActiveTab('delivery'); setCurrentPage(1); }}
-                                >
-                                    Delivery
-                                </button>
-                            </div>
+                            {mode === "both" && (
+                                <div className="unified-tabs-container">
+                                    <button
+                                        className={`unified-tab-btn ${activeTab === 'collection' ? 'active' : ''}`}
+                                        onClick={() => { setActiveTab('collection'); setCurrentPage(1); }}
+                                    >
+                                        Collection
+                                    </button>
+                                    <button
+                                        className={`unified-tab-btn ${activeTab === 'delivery' ? 'active' : ''}`}
+                                        onClick={() => { setActiveTab('delivery'); setCurrentPage(1); }}
+                                    >
+                                        Delivery
+                                    </button>
+                                </div>
+                            )}
 
                             {/* ---------------- TABLE ---------------- */}
                             {loader ? (

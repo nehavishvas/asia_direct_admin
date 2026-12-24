@@ -205,21 +205,26 @@ const Query = () => {
     } else if (norm === "pending") {
       bg = "#ffc107";
       color = "#212529";
-    } else if (norm === "unresolved") {
+    } else if (norm === "unresolved" || norm === "rejected") {
       bg = "#dc3545";
-    } else if (norm.includes("progress")) {
+    } else if (norm.includes("progress") || norm === "under review") {
       bg = "#17a2b8";
+    } else if (norm === "awaiting customer") {
+      bg = "#fd7e14";
     }
     return (
       <span
         style={{
           backgroundColor: bg,
           color: color,
-          padding: "3px 10px",
-          borderRadius: "12px",
-          fontSize: "12px",
+          padding: "2px 8px",
+          borderRadius: "10px",
+          fontSize: "11px",
           fontWeight: "600",
+          lineHeight: "1.3",
+          whiteSpace: "nowrap",
           display: "inline-block",
+          textAlign: "center",
         }}
       >
         {outcome || "Pending"}
@@ -526,7 +531,9 @@ const Query = () => {
                                 <td>{item.subject?.length > 30 ? `${item.subject.substring(0, 30) + "..."}` : item.subject}</td>
                                 <td>{item.message?.length > 80 ? `${item.message.substring(0, 80) + "..."}` : item.message}</td>
                                 <td>{item.Dispute_ID || item.query_number || "-"}</td>
-                                <td>{item.outcome === "Resolved" ? <span className="text-success">Resolved</span> : item.outcome === "Rejected" ? <span className="text-danger">Rejected</span> : <span className="text-warning">Pending</span>}</td>
+                                <td style={{ whiteSpace: "nowrap", verticalAlign: "middle" }}>
+                                  {getOutcomeBadge(item.outcome)}
+                                </td>
                                 <td>
                                   <div className="d-flex align-items-center gap-2">
                                     <div

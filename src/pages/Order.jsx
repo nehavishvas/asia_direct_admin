@@ -2,6 +2,7 @@ import axios from "axios";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
+import Swal from "sweetalert2";
 import {
   Box,
   Button,
@@ -757,7 +758,17 @@ export default function Order() {
       });
   };
 
-  const handleclickrestore = (item) => {
+  const handleclickrestore = async (item) => {
+    const result = await Swal.fire({
+      title: "Are you sure?",
+      text: "Are you sure you want to revert this order? This action will permanently delete the order.",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#1b2245",
+      cancelButtonColor: "#d33",
+      confirmButtonText: "Yes, revert it!",
+    });
+    if (!result.isConfirmed) return;
     console.log(item);
     const data123 = {
       order_id: item.order_id,
@@ -798,7 +809,6 @@ export default function Order() {
         console.log(error.response.data.data);
       });
   };
-
   const handlechange = (e) => {
     const { name, value } = e.target;
     setInputvalue({ ...inputvalue, [name]: value });
@@ -860,7 +870,6 @@ export default function Order() {
         console.log(error.response.data);
       });
   };
-
   const handlesearchapi = () => {
     setCurrentPage(1);
     getorder(1, searchQuery, false);
@@ -1655,35 +1664,35 @@ export default function Order() {
                                                         </li>
                                                     }
 
-                                                      <li
-                                                        className="page_list"
-                                                        style={{
-                                                          cursor: "pointer",
-                                                          fontSize: "15px",
-                                                        }}
-                                                        onClick={() =>
-                                                          requirePermission("/Admin/trackorder", () => {
+                                                    <li
+                                                      className="page_list"
+                                                      style={{
+                                                        cursor: "pointer",
+                                                        fontSize: "15px",
+                                                      }}
+                                                      onClick={() =>
+                                                        requirePermission("/Admin/trackorder", () => {
                                                           track(item);
-                                                          })
-                                                        }
-                                                      >
-                                                        <RoomIcon /> Track Order
-                                                      </li>
-                                                      <li
-                                                        className="page_list"
-                                                        style={{
-                                                          cursor: "pointer",
-                                                          fontSize: "15px",
-                                                        }}
-                                                        onClick={() =>
-                                                          requirePermission("/AssignToClearing", () => {
+                                                        })
+                                                      }
+                                                    >
+                                                      <RoomIcon /> Track Order
+                                                    </li>
+                                                    <li
+                                                      className="page_list"
+                                                      style={{
+                                                        cursor: "pointer",
+                                                        fontSize: "15px",
+                                                      }}
+                                                      onClick={() =>
+                                                        requirePermission("/AssignToClearing", () => {
                                                           assignclearing(item);
-                                                          })
-                                                        }
-                                                      >
-                                                        <NotInterestedIcon /> Assign
-                                                        Clearing
-                                                      </li>
+                                                        })
+                                                      }
+                                                    >
+                                                      <NotInterestedIcon /> Assign
+                                                      Clearing
+                                                    </li>
                                                     {
                                                       item.warehouse_freight_type ? "" :
                                                         <li
@@ -1700,21 +1709,21 @@ export default function Order() {
                                                           Estimate
                                                         </li>
                                                     }
-                                                      <li
-                                                        className="page_list"
-                                                        style={{
-                                                          cursor: "pointer",
-                                                          fontSize: "15px",
-                                                        }}
-                                                        onClick={() =>
-                                                          requirePermission("/add_freight_to_warehouse", () => {
+                                                    <li
+                                                      className="page_list"
+                                                      style={{
+                                                        cursor: "pointer",
+                                                        fontSize: "15px",
+                                                      }}
+                                                      onClick={() =>
+                                                        requirePermission("/add_freight_to_warehouse", () => {
                                                           track123(item);
-                                                          })
-                                                        }
-                                                      >
-                                                        <WarehouseIcon /> Assign
-                                                        Warehouse
-                                                      </li>
+                                                        })
+                                                      }
+                                                    >
+                                                      <WarehouseIcon /> Assign
+                                                      Warehouse
+                                                    </li>
                                                     <li
                                                       className="page_list"
                                                       style={{
@@ -1729,21 +1738,21 @@ export default function Order() {
                                                       Details
                                                     </li>
 
-                                                      <li
-                                                        className="page_list"
-                                                        style={{
-                                                          cursor: "pointer",
-                                                          fontSize: "15px",
-                                                        }}
-                                                        onClick={() =>
-                                                          requirePermission("/Admin/updatedelivery", () => {
+                                                    <li
+                                                      className="page_list"
+                                                      style={{
+                                                        cursor: "pointer",
+                                                        fontSize: "15px",
+                                                      }}
+                                                      onClick={() =>
+                                                        requirePermission("/Admin/updatedelivery", () => {
                                                           handlenavival(item);
-                                                          })
-                                                        }
-                                                      >
-                                                        <LocalShippingIcon /> Delivery
-                                                        details
-                                                      </li>
+                                                        })
+                                                      }
+                                                    >
+                                                      <LocalShippingIcon /> Delivery
+                                                      details
+                                                    </li>
                                                     <li className="page_list"
                                                       style={{
                                                         cursor: "pointer",
